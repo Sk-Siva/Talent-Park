@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { clearAllJobErrors, fetchJobs } from "../store/slices/jobSlice";
 import Spinner from "../components/Spinner";
-import { FaSearch } from "react-icons/fa";
+import { FaSearch, FaRegCalendar } from "react-icons/fa";
+import { FaLocationDot } from "react-icons/fa6";
+import { IoMdCash } from "react-icons/io";
 import { Link, useNavigate } from "react-router-dom";
 
 const Jobs = () => {
@@ -12,9 +14,11 @@ const Jobs = () => {
   const [niche, setNiche] = useState("");
   const [selectedNiche, setSelectedNiche] = useState("");
   const [searchKeyword, setSearchKeyword] = useState("");
+  const keywordRef = useRef("");
+  keywordRef.current = searchKeyword;
 
   const { jobs, loading, error } = useSelector((state) => state.jobs);
-  const { isAuthenticated } = useSelector((state) => state.user);
+  const { isAuthenticated, authChecked } = useSelector((state) => state.user);
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -61,18 +65,20 @@ const Jobs = () => {
   ];
 
   useEffect(() => {
+    if (!authChecked) return;
     if (!isAuthenticated) {
       navigate("/login");
       return;
     }
+    dispatch(fetchJobs(city, niche, keywordRef.current));
+  }, [dispatch, city, niche, isAuthenticated, authChecked, navigate]);
 
+  useEffect(() => {
     if (error) {
       toast.error(error);
       dispatch(clearAllJobErrors());
     }
-
-    dispatch(fetchJobs(city, niche, ""));
-  }, [dispatch, city, niche, error, isAuthenticated, navigate]);
+  }, [dispatch, error]);
 
   const handleSearch = () => {
     if (isAuthenticated) {
@@ -86,104 +92,104 @@ const Jobs = () => {
     }
   };
 
+  const hasFilters = [city, niche].some((value) => value && value !== "All");
+
+  const clearFilters = () => {
+    setCity("");
+    setSelectedCity("");
+    setNiche("");
+    setSelectedNiche("");
+  };
+
   return (
-    <>
-      {loading ? (
-        <Spinner />
-      ) : (
-        <section className="container my-4">
-          {/* 🔍 Search Bar */}
-          <div className="input-group mb-3">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Search by title..."
-              value={searchKeyword}
-              onChange={(e) => setSearchKeyword(e.target.value)}
-              onKeyDown={handleKeyDown}
-            />
-            <button className="btn btn-primary" onClick={handleSearch}>
-              Find Job <FaSearch />
-            </button>
-          </div>
+    <section className="page jobs-page">
+      <h1>Find your next job</h1>
+      <div className="toolbar">
+        <div className="searchbar">
+          <FaSearch aria-hidden="true" />
+          <input
+            type="text"
+            aria-label="Search by job title"
+            placeholder="Search by job title"
+            value={searchKeyword}
+            onChange={(e) => setSearchKeyword(e.target.value)}
+            onKeyDown={handleKeyDown}
+          />
+          <button type="button" className="button" onClick={handleSearch}>Search</button>
+        </div>
+        <div className="filters">
+          <label className="field">
+            <span>City</span>
+            <select
+              name="city"
+              value={selectedCity || "All"}
+              onChange={(e) => {
+                setCity(e.target.value);
+                setSelectedCity(e.target.value);
+              }}
+            >
+              {[...new Set(cities)].map((option) => (
+                <option key={option} value={option}>{option === "All" ? "All cities" : option}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Domain</span>
+            <select
+              name="niche"
+              value={selectedNiche || "All"}
+              onChange={(e) => {
+                setNiche(e.target.value);
+                setSelectedNiche(e.target.value);
+              }}
+            >
+              {domains.map((option) => (
+                <option key={option} value={option}>{option === "All" ? "All domains" : option}</option>
+              ))}
+            </select>
+          </label>
+          {hasFilters && (
+            <button type="button" className="button button-outline" onClick={clearFilters}>Clear filters</button>
+          )}
+        </div>
+      </div>
 
-          {/* 🎯 Filters & Job Listings Row */}
-          <div className="row">
-            {/* 🔹 Filters Section (Left) */}
-            <div className="col-md-3">
-              <div className="card p-3 mb-3">
-                <h5 className="mb-3">Filter By City</h5>
-                {cities.map((city, index) => (
-                  <div className="form-check" key={index}>
-                    <input
-                      type="radio"
-                      id={city}
-                      name="city"
-                      className="form-check-input"
-                      value={city}
-                      checked={selectedCity === city}
-                      onChange={() => {
-                        setCity(city);
-                        setSelectedCity(city);
-                      }}
-                    />
-                    <label htmlFor={city} className="form-check-label">{city}</label>
+        <div className="results">
+          {loading ? (
+            <Spinner />
+          ) : jobs && jobs.length > 0 ? (
+            <>
+              <p className="results-count">{jobs.length} {jobs.length === 1 ? "job" : "jobs"} found</p>
+              {jobs.map((job) => (
+                <article className="job-card" key={job._id}>
+                  <div className="job-card-head">
+                    <div>
+                      <h2>{job.title}</h2>
+                      <p className="company">{job.companyName}</p>
+                    </div>
+                    <span className={job.hiringMultipleCandidates === "Yes" ? "tag tag-accent" : "tag"}>
+                      {job.hiringMultipleCandidates === "Yes" ? "Hiring multiple candidates" : "Hiring"}
+                    </span>
                   </div>
-                ))}
-              </div>
+                  <ul className="meta">
+                    <li><FaLocationDot aria-hidden="true" />{job.location}</li>
+                    <li><IoMdCash aria-hidden="true" />Rs. {job.salary}</li>
+                    <li><FaRegCalendar aria-hidden="true" />Posted {job.jobPostedOn.substring(0, 10)}</li>
+                  </ul>
+                  <Link className="button" to={`/post/application/${job._id}`}>
+                    Apply now
+                  </Link>
+                </article>
+              ))}
+            </>
+          ) : (
+            <div className="empty">
+              <h2>No jobs found</h2>
+              <p>Try another title, or choose all cities and all domains.</p>
             </div>
-
-            {/* 🔹 Domains Section */}
-            <div className="col-md-3">
-              <div className="card p-3 mb-3">
-                <h5 className="mb-3">Filter By Domain</h5>
-                {domains.map((domain, index) => (
-                  <div className="form-check" key={index}>
-                    <input
-                      type="radio"
-                      id={domain}
-                      name="niche"
-                      className="form-check-input"
-                      value={domain}
-                      checked={selectedNiche === domain}
-                      onChange={() => {
-                        setNiche(domain);
-                        setSelectedNiche(domain);
-                      }}
-                    />
-                    <label htmlFor={domain} className="form-check-label">{domain}</label>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* 🔹 Job Listings (Right) */}
-            <div className="col-md-6">
-              {jobs && jobs.length > 0 ? (
-                jobs.map((job) => (
-                  <div className="card mb-3 p-3" key={job._id}>
-                    <p className={`badge ${job.hiringMultipleCandidates === "Yes" ? "bg-success" : "bg-primary"}`}>
-                      {job.hiringMultipleCandidates === "Yes" ? "Hiring Multiple Candidates" : "Hiring"}
-                    </p>
-                    <h5 className="title">{job.title}</h5>
-                    <p className="text-muted">{job.companyName}</p>
-                    <p><strong>Location:</strong> {job.location}</p>
-                    <p><strong>Salary:</strong> Rs. {job.salary}</p>
-                    <p><strong>Posted On:</strong> {job.jobPostedOn.substring(0, 10)}</p>
-
-                    <Link className="btn btn-primary" to={`/post/application/${job._id}`}>
-                      Apply Now
-                    </Link>
-                  </div>
-                ))
-              ) : (
-                <img src="./notfound.png" alt="job-not-found" className="w-100" />
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-    </>
+          )}
+        </div>
+    </section>
   );
 };
 

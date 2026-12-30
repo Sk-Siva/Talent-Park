@@ -37,7 +37,7 @@ const App = () => {
           <Route path="/login" element={<Login />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
-        <ToastContainer position="top-right" theme="dark" />
+        <ToastContainer position="top-right" theme="light" />
       </Router>
     </>
   );

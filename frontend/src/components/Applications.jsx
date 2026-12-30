@@ -11,12 +11,18 @@ import {
 import Spinner from "./Spinner";
 import { Link } from "react-router-dom";
 
+import ConfirmButton from "./ConfirmButton";
+
 const Applications = () => {
   const { applications, loading, error, message } = useSelector(
     (state) => state.applications
   );
 
   const dispatch = useDispatch();
+
+  useEffect(() => {
+    dispatch(fetchEmployerApplications());
+  }, [dispatch]);
 
   useEffect(() => {
     if (error) {
@@ -26,8 +32,8 @@ const Applications = () => {
     if (message) {
       toast.success(message);
       dispatch(resetApplicationSlice());
+      dispatch(fetchEmployerApplications());
     }
-    dispatch(fetchEmployerApplications());
   }, [dispatch, error, message]);
 
   const handleDeleteApplication = (id) => {
@@ -39,75 +45,52 @@ const Applications = () => {
       {loading ? (
         <Spinner />
       ) : applications && applications.length <= 0 ? (
-        <h1>You have no applications from job seekers.</h1>
+        <div className="empty">
+          <h2>No applications yet</h2>
+          <p>Applications from job seekers will appear here.</p>
+        </div>
       ) : (
-        <>
-          <div className="account_components">
-            <h3>Applications For Your Posted Jobs</h3>
-            <div className="applications_container">
-              {applications.map((element) => {
-                return (
-                  <div className="card" key={element._id}>
-                    <p className="sub-sec">
-                      <span>Job Title: </span> {element.jobInfo.jobTitle}
-                    </p>
-                    <p className="sub-sec">
-                      <span>Applicant's Name: </span>{" "}
-                      {element.jobSeekerInfo.name}
-                    </p>
-                    <p className="sub-sec">
-                      <span>Applicant's Email:</span>{" "}
-                      {element.jobSeekerInfo.email}
-                    </p>
-                    <p className="sub-sec">
-                      <span>Applicant's Phone: </span>{" "}
-                      {element.jobSeekerInfo.phone}
-                    </p>
-                    <p className="sub-sec">
-                      <span>Applicant's Address: </span>{" "}
-                      {element.jobSeekerInfo.address}
-                    </p>
-                    <p className="sub-sec">
-                      <span>Applicant's CoverLetter: </span>
-                      <textarea
-                        value={element.jobSeekerInfo.coverLetter}
-                        rows={5}
-                        disabled
-                      ></textarea>
-                    </p>
-                    {/* ✅ Show AI Resume Score */}
-                    <p className="sub-sec">
-                      <span>Resume Score: </span>
-                      <strong>
-                        {element.resumeScore !== undefined
-                          ? `${element.resumeScore}/100`
-                          : "Pending"}
-                      </strong>
-                    </p>
-                    <div className="btn-wrapper">
-                      <button
-                        className="outline_btn"
-                        onClick={() => handleDeleteApplication(element._id)}
-                      >
-                        Delete Application
-                      </button>
-                      <Link
-                        to={
-                          element.jobSeekerInfo &&
-                          element.jobSeekerInfo.resume.url
-                        }
-                        className="btn"
-                        target="_blank"
-                      >
-                        View Resume
-                      </Link>
-                    </div>
+        <div className="list">
+          <h2>Applications for your jobs</h2>
+          {applications.map((element) => (
+            <article className="job-card" key={element._id}>
+              <div className="job-card-head">
+                <div>
+                    <h3>{element.jobSeekerInfo.name}</h3>
+                    <p className="company">Applied for {element.jobInfo.jobTitle}</p>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        </>
+                  <span className="score">
+                    Resume score
+                    <strong>{element.resumeScore !== undefined ? `${element.resumeScore}/100` : "Pending"}</strong>
+                  </span>
+              </div>
+              <dl className="details">
+                <div><dt>Email</dt><dd>{element.jobSeekerInfo.email}</dd></div>
+                <div><dt>Phone</dt><dd>{element.jobSeekerInfo.phone}</dd></div>
+                <div className="span-2"><dt>Address</dt><dd>{element.jobSeekerInfo.address}</dd></div>
+              </dl>
+              <details>
+                <summary>Cover letter</summary>
+                <p>{element.jobSeekerInfo.coverLetter}</p>
+              </details>
+              <div className="actions">
+                <ConfirmButton
+                  label="Delete application"
+                  title="Delete this application?"
+                  message="This cannot be undone."
+                  onConfirm={() => handleDeleteApplication(element._id)}
+                />
+                <Link
+                  to={element.jobSeekerInfo && element.jobSeekerInfo.resume.url}
+                  className="button"
+                  target="_blank"
+                >
+                  View resume
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
       )}
     </>
   );

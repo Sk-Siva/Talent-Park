@@ -62,6 +62,7 @@ const UpdateProfile = () => {
 
   const resumeHandler = (e) => {
     const file = e.target.files[0];
+    if (!file) return;
     const reader = new FileReader();
     reader.readAsDataURL(file);
     reader.onload = () => {
@@ -94,121 +95,78 @@ const UpdateProfile = () => {
   ];
 
   return (
-    <div className="account_components">
-      <h3>Update Profile</h3>
-      <div>
-        <label>Full Name</label>
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </div>
-      <div>
-        <label>Email Address</label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </div>
-      <div>
-        <label>Phone Number</label>
-        <input
-          type="number"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-        />
-      </div>
-      <div>
-        <label>Address</label>
-        <input
-          type="text"
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-        />
+    <div className="panel stack">
+      <h2>Update profile</h2>
+      <div className="grid-2">
+        <label className="field">
+          <span>Full name</span>
+          <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Email address</span>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Phone number</span>
+          <input type="number" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Address</span>
+          <input type="text" value={address} onChange={(e) => setAddress(e.target.value)} />
+        </label>
       </div>
 
       {user && user.role === "Job Seeker" && (
         <>
-          <div>
-            <label>My Preferred Job Niches</label>
-            <div
-              style={{ display: "flex", flexDirection: "column", gap: "15px" }}
-            >
-              <select
-                value={firstNiche}
-                onChange={(e) => setFirstNiche(e.target.value)}
-              >
-                {nichesArray.map((element, index) => {
-                  return (
-                    <option value={element} key={index}>
-                      {element}
-                    </option>
-                  );
-                })}
+          <div className="form-section">
+            <h3>Preferred job domains</h3>
+            <div className="grid-3">
+            <label className="field">
+              <span>Domain 1</span>
+              <select value={firstNiche} onChange={(e) => setFirstNiche(e.target.value)}>
+                {nichesArray.map((element, index) => (
+                  <option value={element} key={index}>{element}</option>
+                ))}
               </select>
-              <select
-                value={secondNiche}
-                onChange={(e) => setSecondNiche(e.target.value)}
-              >
-                {nichesArray.map((element, index) => {
-                  return (
-                    <option value={element} key={index}>
-                      {element}
-                    </option>
-                  );
-                })}
+            </label>
+            <label className="field">
+              <span>Domain 2</span>
+              <select value={secondNiche} onChange={(e) => setSecondNiche(e.target.value)}>
+                {nichesArray.map((element, index) => (
+                  <option value={element} key={index}>{element}</option>
+                ))}
               </select>
-              <select
-                value={thirdNiche}
-                onChange={(e) => setThirdNiche(e.target.value)}
-              >
-                {nichesArray.map((element, index) => {
-                  return (
-                    <option value={element} key={index}>
-                      {element}
-                    </option>
-                  );
-                })}
+            </label>
+            <label className="field">
+              <span>Domain 3</span>
+              <select value={thirdNiche} onChange={(e) => setThirdNiche(e.target.value)}>
+                {nichesArray.map((element, index) => (
+                  <option value={element} key={index}>{element}</option>
+                ))}
               </select>
+            </label>
             </div>
           </div>
-          <div>
-            <label>Coverletter</label>
-            <textarea
-              value={coverLetter}
-              onChange={(e) => setCoverLetter(e.target.value)}
-              rows={5}
-            />
-          </div>
-          <div>
-            <label>Upload Resume</label>
-            <input type="file" onChange={resumeHandler} />
+          <div className="form-section">
+            <h3>Application documents</h3>
+            <label className="field">
+              <span>Cover letter</span>
+              <textarea value={coverLetter} onChange={(e) => setCoverLetter(e.target.value)} rows={6} />
+            </label>
+            <label className="field">
+              <span>Upload a new resume</span>
+              <input type="file" onChange={resumeHandler} />
+            </label>
             {user && user.resume && (
-              <div>
-                <p>Current Resume:</p>
-                <Link
-                  to={user.resume && user.resume.url}
-                  target="_blank"
-                  className="view-resume"
-                >
-                  View Resume
-                </Link>
-              </div>
+              <Link to={user.resume && user.resume.url} target="_blank" className="button button-outline self-start">
+                View current resume
+              </Link>
             )}
           </div>
         </>
       )}
-      <div className="save_change_btn_wrapper">
-        <button
-          className="btn"
-          onClick={handleUpdateProfile}
-          disabled={loading}
-        >
-          {" "}
-          Save Changes
-        </button>
+      <div className="actions">
+        <button className="button" onClick={handleUpdateProfile} disabled={loading}>Save changes</button>
       </div>
     </div>
   );

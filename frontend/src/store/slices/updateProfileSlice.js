@@ -1,6 +1,6 @@
-/* eslint-disable no-unused-vars */
+
 import { createSlice } from "@reduxjs/toolkit";
-import axios from "axios";
+import axios from "../../api/axios";
 
 const updateProfileSlice = createSlice({
   name: "updateProfile",
@@ -12,8 +12,9 @@ const updateProfileSlice = createSlice({
   reducers: {
     updateProfileRequest(state) {
       state.loading = true;
+      state.error = null;
     },
-    updateProfileSuccess(state, action) {
+    updateProfileSuccess(state) {
       state.error = null;
       state.loading = false;
       state.isUpdated = true;
@@ -23,10 +24,11 @@ const updateProfileSlice = createSlice({
       state.loading = false;
       state.isUpdated = false;
     },
-    updatePasswordRequest(state, action) {
+    updatePasswordRequest(state) {
       state.loading = true;
+      state.error = null;
     },
-    updatePasswordSuccess(state, action) {
+    updatePasswordSuccess(state) {
       state.error = null;
       state.loading = false;
       state.isUpdated = true;
@@ -36,7 +38,7 @@ const updateProfileSlice = createSlice({
       state.loading = false;
       state.isUpdated = false;
     },
-    profileResetAfterUpdate(state, action) {
+    profileResetAfterUpdate(state) {
       state.error = null;
       state.isUpdated = false;
       state.loading = false;
@@ -46,40 +48,31 @@ const updateProfileSlice = createSlice({
 
 export const updateProfile = (data) => async (dispatch) => {
   dispatch(updateProfileSlice.actions.updateProfileRequest());
+
   try {
-    const response = await axios.put(
-      "https://talent-park-production.up.railway.app/user/update/profile",
-      data,
-      {
-        withCredentials: true,
-        headers: { "Content-Type": "multipart/form-data" },
-      }
-    );
+    await axios.put("/user/update/profile", data);
+
     dispatch(updateProfileSlice.actions.updateProfileSuccess());
   } catch (error) {
     dispatch(
       updateProfileSlice.actions.updateProfileFailed(
-        error.response.data.message || "Failed to update profile."
+        error.response?.data?.message || "Failed to update profile."
       )
     );
   }
 };
+
 export const updatePassword = (data) => async (dispatch) => {
   dispatch(updateProfileSlice.actions.updatePasswordRequest());
+
   try {
-    const response = await axios.put(
-      "https://talent-park-production.up.railway.app/user/update/password",
-      data,
-      {
-        withCredentials: true,
-        headers: { "Content-Type": "application/json" },
-      }
-    );
+    await axios.put("/user/update/password", data);
+
     dispatch(updateProfileSlice.actions.updatePasswordSuccess());
   } catch (error) {
     dispatch(
       updateProfileSlice.actions.updatePasswordFailed(
-        error.response.data.message || "Failed to update password."
+        error.response?.data?.message || "Failed to update password."
       )
     );
   }

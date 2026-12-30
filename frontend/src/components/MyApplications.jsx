@@ -10,6 +10,8 @@ import {
 } from "../store/slices/applicationSlice";
 import Spinner from "../components/Spinner";
 
+import ConfirmButton from "./ConfirmButton";
+
 const MyApplications = () => {
   const { user, isAuthenticated } = useSelector((state) => state.user);
   const { loading, error, applications, message } = useSelector(
@@ -42,64 +44,48 @@ const MyApplications = () => {
       {loading ? (
         <Spinner />
       ) : applications && applications.length <= 0 ? (
-        <h1 style={{ fontSize: "1.4rem", fontWeight: "600" }}>
-          You have not applied for any job.
-        </h1>
+        <div className="empty">
+          <h2>You have not applied for any job</h2>
+          <p>Open the Jobs page to find one.</p>
+        </div>
       ) : (
-        <>
-          <div className="account_components">
-            <h3>My Application For Jobs</h3>
-            <div className="applications_container">
-              {applications.map((element) => {
-                return (
-                  <div className="card" key={element._id}>
-                    <p className="sub-sec">
-                      <span>Job Title: </span> {element.jobInfo.jobTitle}
-                    </p>
-                    <p className="sub-sec">
-                      <span>Name</span> {element.jobSeekerInfo.name}
-                    </p>
-                    <p className="sub-sec">
-                      <span>Email</span> {element.jobSeekerInfo.email}
-                    </p>
-                    <p className="sub-sec">
-                      <span>Phone: </span> {element.jobSeekerInfo.phone}
-                    </p>
-                    <p className="sub-sec">
-                      <span>Address: </span> {element.jobSeekerInfo.address}
-                    </p>
-                    <p className="sub-sec">
-                      <span>Coverletter: </span>
-                      <textarea
-                        value={element.jobSeekerInfo.coverLetter}
-                        rows={5}
-                        disabled
-                      ></textarea>
-                    </p>
-                    <div className="btn-wrapper">
-                      <button
-                        className="outline_btn"
-                        onClick={() => handleDeleteApplication(element._id)}
-                      >
-                        Delete Application
-                      </button>
-                      <Link
-                        to={
-                          element.jobSeekerInfo &&
-                          element.jobSeekerInfo.resume.url
-                        }
-                        className="btn"
-                        target="_blank"
-                      >
-                        View Resume
-                      </Link>
-                    </div>
+        <div className="list">
+          <h2>My applications</h2>
+          {applications.map((element) => (
+            <article className="job-card" key={element._id}>
+              <div className="job-card-head">
+                <div>
+                    <h3>{element.jobInfo.jobTitle}</h3>
+                    <p className="company">Applied as {element.jobSeekerInfo.name}</p>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        </>
+              </div>
+              <dl className="details">
+                <div><dt>Email</dt><dd>{element.jobSeekerInfo.email}</dd></div>
+                <div><dt>Phone</dt><dd>{element.jobSeekerInfo.phone}</dd></div>
+                <div className="span-2"><dt>Address</dt><dd>{element.jobSeekerInfo.address}</dd></div>
+              </dl>
+              <details>
+                <summary>Cover letter</summary>
+                <p>{element.jobSeekerInfo.coverLetter}</p>
+              </details>
+              <div className="actions">
+                <ConfirmButton
+                  label="Delete application"
+                  title="Delete this application?"
+                  message="This cannot be undone."
+                  onConfirm={() => handleDeleteApplication(element._id)}
+                />
+                <Link
+                  to={element.jobSeekerInfo && element.jobSeekerInfo.resume.url}
+                  className="button"
+                  target="_blank"
+                >
+                  View resume
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
       )}
     </>
   );

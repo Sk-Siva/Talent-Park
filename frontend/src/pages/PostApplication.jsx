@@ -54,6 +54,13 @@ const PostApplication = () => {
       setCoverLetter(user.coverLetter || "");
       setResume((user.resume && user.resume.url) || "");
     }
+  }, [user]);
+
+  useEffect(() => {
+    dispatch(fetchSingleJob(jobId));
+  }, [dispatch, jobId]);
+
+  useEffect(() => {
     if (error) {
       toast.error(error);
       dispatch(clearAllApplicationErrors());
@@ -62,8 +69,7 @@ const PostApplication = () => {
       toast.success(message);
       dispatch(resetApplicationSlice());
     }
-    dispatch(fetchSingleJob(jobId));
-  }, [dispatch, error, message, jobId, user]);
+  }, [dispatch, error, message]);
 
   let qualifications = [];
   let responsibilities = [];
@@ -83,171 +89,107 @@ const PostApplication = () => {
     setResume(file);
   };
 
+  const canApply = isAuthenticated && user.role === "Job Seeker";
+
   return (
-    <>
-      <article className="application_page">
-        <form>
-          <h3>Application Form</h3>
-          <div>
-            <label>Job Title</label>
-            <input type="text" placeholder={singleJob.title} disabled />
-          </div>
-          <div>
-            <label>Your Name</label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <div>
-            <label>Your Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div>
-            <label>Phone Number</label>
-            <input
-              type="number"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
-          </div>
-          <div>
-            <label>Address</label>
-            <input
-              type="text"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-            />
-          </div>
-          {user && user.role === "Job Seeker" && (
-            <>
-              <div>
-                <label>Coverletter</label>
-                <textarea
-                  value={coverLetter}
-                  onChange={(e) => setCoverLetter(e.target.value)}
-                  rows={10}
-                />
-              </div>
-              <div>
-                <label>Resume</label>
-                <input type="file" onChange={resumeHandler} />
-              </div>
-            </>
+    <article className="page apply-page">
+      <div className="job-details">
+        <header className="job-header">
+          <h1>{singleJob.title}</h1>
+          {singleJob.personalWebsite && (
+            <Link target="_blank" to={singleJob.personalWebsite.url}>
+              {singleJob.personalWebsite.title}
+            </Link>
           )}
+          <ul className="meta">
+            <li><FaLocationDot aria-hidden="true" />{singleJob.location}</li>
+            <li><IoMdCash aria-hidden="true" />Rs. {singleJob.salary} a month</li>
+            <li><FaToolbox aria-hidden="true" />{singleJob.jobType}</li>
+          </ul>
+          {canApply && <a href="#apply" className="button jump-link">Apply for this job</a>}
+        </header>
 
-          {isAuthenticated && user.role === "Job Seeker" && (
-            <div style={{ alignItems: "flex-end" }}>
-              <button
-                className="btn"
-                onClick={handlePostApplication}
-                disabled={loading}
-              >
-                Apply
-              </button>
-            </div>
+        <section>
+          <h2>About the job</h2>
+          <p>{singleJob.introduction}</p>
+        </section>
+        {singleJob.qualifications && (
+            <section>
+              <h2>Qualifications</h2>
+              <ul className="bullets">
+                {qualifications.map((element) => (
+                  <li key={element}>{element}</li>
+                ))}
+              </ul>
+            </section>
           )}
-        </form>
+        {singleJob.responsibilities && (
+            <section>
+              <h2>Responsibilities</h2>
+              <ul className="bullets">
+                {responsibilities.map((element) => (
+                  <li key={element}>{element}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+        {singleJob.offers && (
+            <section>
+              <h2>What we offer</h2>
+              <ul className="bullets">
+                {offering.map((element) => (
+                  <li key={element}>{element}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+        <section>
+          <h2>Job domain</h2>
+          <p><span className="tag">{singleJob.jobNiche}</span></p>
+        </section>
+      </div>
 
-        <div className="job-details">
-          <header>
-            <h3>{singleJob.title}</h3>
-            {singleJob.personalWebsite && (
-              <Link target="_blank" to={singleJob.personalWebsite.url}>
-                {singleJob.personalWebsite.title}
-              </Link>
-            )}
-            <p>{singleJob.location}</p>
-            <p>Rs. {singleJob.salary} a month</p>
-          </header>
-          <hr />
-          <section>
-            <div className="wrapper">
-              <h3>Job details</h3>
-              <div>
-                <IoMdCash />
-                <div>
-                  <span>Pay</span>
-                  <span>{singleJob.salary} a month</span>
-                </div>
-              </div>
-              <div>
-                <FaToolbox />
-                <div>
-                  <span>Job type</span>
-                  <span>{singleJob.jobType}</span>
-                </div>
-              </div>
-            </div>
-            <hr />
-            <div className="wrapper">
-              <h3>Location</h3>
-              <div className="location-wrapper">
-                <FaLocationDot />
-                <span>{singleJob.location}</span>
-              </div>
-            </div>
-            <hr />
-            <div className="wrapper">
-              <h3>Full Job Description</h3>
-              <p>{singleJob.introduction}</p>
-              {singleJob.qualifications && (
-                <div>
-                  <h4>Qualifications</h4>
-                  <ul>
-                    {qualifications.map((element) => {
-                      return (
-                        <li key={element} style={{ listStyle: "inside" }}>
-                          {element}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
-              {singleJob.responsibilities && (
-                <div>
-                  <h4>Responsibilities</h4>
-                  <ul>
-                    {responsibilities.map((element) => {
-                      return (
-                        <li key={element} style={{ listStyle: "inside" }}>
-                          {element}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
-              {singleJob.offers && (
-                <div>
-                  <h4>Offering</h4>
-                  <ul>
-                    {offering.map((element) => {
-                      return (
-                        <li key={element} style={{ listStyle: "inside" }}>
-                          {element}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </section>
-          <hr />
-          <footer>
-            <h3>Job Domain</h3>
-            <p>{singleJob.jobNiche}</p>
-          </footer>
-        </div>
-      </article>
-    </>
+      <form className="panel stack apply-form" id="apply">
+        <h2>Application form</h2>
+        <label className="field">
+          <span>Job title</span>
+          <input type="text" placeholder={singleJob.title} disabled />
+        </label>
+        <label className="field">
+          <span>Your name</span>
+          <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Your email</span>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Phone number</span>
+          <input type="number" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Address</span>
+          <input type="text" value={address} onChange={(e) => setAddress(e.target.value)} />
+        </label>
+        {user && user.role === "Job Seeker" && (
+          <>
+            <label className="field">
+              <span>Cover letter</span>
+              <textarea value={coverLetter} onChange={(e) => setCoverLetter(e.target.value)} rows={8} />
+            </label>
+            <label className="field">
+              <span>Resume</span>
+              <input type="file" onChange={resumeHandler} />
+            </label>
+          </>
+        )}
+        {canApply && (
+          <button className="button button-block" onClick={handlePostApplication} disabled={loading}>
+            Apply
+          </button>
+        )}
+      </form>
+    </article>
   );
 };
 

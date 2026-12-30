@@ -42,73 +42,67 @@ const UpdatePassword = () => {
   }, [dispatch, loading, error, isUpdated]);
 
   return (
-    <div className="account_components update_password_component">
-      <h3>Update Password</h3>
-      <div>
-        <label>Current Password</label>
-        <input
-          type={showPassword ? "text" : "password"}
-          value={oldPassword}
-          onChange={(e) => setOldPassword(e.target.value)}
-        />
-        {showPassword ? (
-          <FaRegEyeSlash
-            className="eye_icon"
-            onClick={() => setShowPassword(!showPassword)}
+    <div className="panel stack narrow">
+      <h2>Update password</h2>
+      <div className="field">
+        <label htmlFor="oldPassword">Current password</label>
+        <div className="password">
+          <input
+            id="oldPassword"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            value={oldPassword}
+            onChange={(e) => setOldPassword(e.target.value)}
           />
-        ) : (
-          <FaEye
-            className="eye_icon"
+          <button
+            type="button"
+            aria-label={showPassword ? "Hide passwords" : "Show passwords"}
             onClick={() => setShowPassword(!showPassword)}
-          />
-        )}
+          >
+            {showPassword ? <FaRegEyeSlash /> : <FaEye />}
+          </button>
+        </div>
       </div>
-      <div>
-        <label>New Password</label>
-        <input
-          type={showPassword ? "text" : "password"}
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-        />
-        {showPassword ? (
-          <FaRegEyeSlash
-            className="eye_icon"
-            onClick={() => setShowPassword(!showPassword)}
+      <div className="field">
+        <label htmlFor="newPassword">New password</label>
+        <div className="password">
+          <input
+            id="newPassword"
+            type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
           />
-        ) : (
-          <FaEye
-            className="eye_icon"
+          <button
+            type="button"
+            aria-label={showPassword ? "Hide passwords" : "Show passwords"}
             onClick={() => setShowPassword(!showPassword)}
-          />
-        )}
+          >
+            {showPassword ? <FaRegEyeSlash /> : <FaEye />}
+          </button>
+        </div>
       </div>
-      <div>
-        <label>Confirm Password</label>
-        <input
-          type={showPassword ? "text" : "password"}
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-        />
-        {showPassword ? (
-          <FaRegEyeSlash
-            className="eye_icon"
-            onClick={() => setShowPassword(!showPassword)}
+      <div className="field">
+        <label htmlFor="confirmPassword">Confirm new password</label>
+        <div className="password">
+          <input
+            id="confirmPassword"
+            type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
           />
-        ) : (
-          <FaEye
-            className="eye_icon"
+          <button
+            type="button"
+            aria-label={showPassword ? "Hide passwords" : "Show passwords"}
             onClick={() => setShowPassword(!showPassword)}
-          />
-        )}
+          >
+            {showPassword ? <FaRegEyeSlash /> : <FaEye />}
+          </button>
+        </div>
       </div>
-      <div className="save_change_btn_wrapper">
-        <button
-          className="btn"
-          onClick={handleUpdatePassword}
-          disabled={loading}
-        >
-          Update Password
-        </button>
+      <div className="actions">
+        <button className="button" onClick={handleUpdatePassword} disabled={loading}>Update password</button>
       </div>
     </div>
   );

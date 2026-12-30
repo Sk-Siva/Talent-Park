@@ -82,180 +82,139 @@ const Register = () => {
   }, [dispatch, error, loading, isAuthenticated, message]);
 
   return (
-    <>
-      <section className="authPage">
-        <div className="container">
-          <div className="header">
-            <h3>Create a new account</h3>
+    <section className="auth">
+      <div className="auth-card auth-card-wide">
+        <h1>Create your account</h1>
+        <p className="lead">Job seekers find work here. Employers find people.</p>
+        <form className="stack" onSubmit={handleRegsiter}>
+          <fieldset className="role-picker">
+            <legend>Register as</legend>
+            {["Job Seeker", "Employer"].map((value) => (
+              <label key={value} className={role === value ? "is-selected" : ""}>
+                <input
+                  type="radio"
+                  name="role"
+                  value={value}
+                  checked={role === value}
+                  onChange={(e) => setRole(e.target.value)}
+                />
+                {value}
+              </label>
+            ))}
+          </fieldset>
+
+          <div className="form-section">
+            <h2>Your details</h2>
+            <div className="grid-2">
+              <label className="field">
+                <span>Name</span>
+                <input
+                  type="text"
+                  placeholder="Your full name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>Email address</span>
+                <input
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>Phone number</span>
+                <input
+                  type="number"
+                  placeholder="10-digit mobile number"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>Address</span>
+                <input
+                  type="text"
+                  placeholder="Where you live or work"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>Password</span>
+                <input
+                  type="password"
+                  placeholder="Create a password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </label>
+            </div>
           </div>
-          <form onSubmit={handleRegsiter}>
-            <div className="wrapper">
-              <div className="inputTag">
-                <label>Register As</label>
-                <div>
-                  <select
-                    value={role}
-                    onChange={(e) => setRole(e.target.value)}
-                  >
-                    <option value="">Select Role</option>
-                    <option value="Employer">Register as an Employer</option>
-                    <option value="Job Seeker">Register as a Job Seeker</option>
+
+          {role === "Job Seeker" && (
+            <>
+              <div className="form-section">
+                <h2>Job interests</h2>
+                <p className="hint">Pick the three domains you want to work in.</p>
+                <div className="grid-3">
+                <label className="field">
+                  <span>Domain 1</span>
+                  <select value={firstNiche} onChange={(e) => setFirstNiche(e.target.value)}>
+                    <option value="">Select a domain</option>
+                    {nichesArray.map((niche, index) => (
+                      <option key={index} value={niche}>{niche}</option>
+                    ))}
                   </select>
+                </label>
+                <label className="field">
+                  <span>Domain 2</span>
+                  <select value={secondNiche} onChange={(e) => setSecondNiche(e.target.value)}>
+                    <option value="">Select a domain</option>
+                    {nichesArray.map((niche, index) => (
+                      <option key={index} value={niche}>{niche}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>Domain 3</span>
+                  <select value={thirdNiche} onChange={(e) => setThirdNiche(e.target.value)}>
+                    <option value="">Select a domain</option>
+                    {nichesArray.map((niche, index) => (
+                      <option key={index} value={niche}>{niche}</option>
+                    ))}
+                  </select>
+                </label>
                 </div>
               </div>
-              <div className="inputTag">
-                <label>Name</label>
-                <div>
-                  <input
-                    type="text"
-                    placeholder="Enter Your Name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
+              <div className="form-section">
+                <h2>Application documents</h2>
+                <label className="field">
+                  <span>Cover letter</span>
+                  <textarea
+                    value={coverLetter}
+                    onChange={(e) => setCoverLetter(e.target.value)}
+                    rows={7}
+                    placeholder="Tell employers about your skills and experience"
                   />
-                </div>
+                </label>
+                <label className="field">
+                  <span>Resume</span>
+                  <input type="file" onChange={resumeHandler} />
+                </label>
               </div>
-            </div>
-            <div className="wrapper">
-              <div className="inputTag">
-                <label>Email Address</label>
-                <div>
-                  <input
-                    type="email"
-                    placeholder="Enter Your Email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="inputTag">
-                <label>Phone Number</label>
-                <div>
-                  <input
-                    type="number"
-                    placeholder="Enter your Phone Number"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                </div>
-              </div>
-            </div>
-            <div className="wrapper">
-              <div className="inputTag">
-                <label>Address</label>
-                <div>
-                  <input
-                    type="text"
-                    placeholder="Enter Your Address"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="inputTag">
-                <label>Password</label>
-                <div>
-                  <input
-                    type="password"
-                    placeholder="Enter Your Password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </div>
-              </div>
-            </div>
-            {role === "Job Seeker" && (
-              <>
-                <div className="wrapper">
-                  <div className="inputTag">
-                    <label>Domain 1</label>
-                    <div>
-                      <select
-                        value={firstNiche}
-                        onChange={(e) => setFirstNiche(e.target.value)}
-                      >
-                        <option value="">Domain</option>
-                        {nichesArray.map((niche, index) => {
-                          return (
-                            <option key={index} value={niche}>
-                              {niche}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    </div>
-                  </div>
-                  <div className="inputTag">
-                    <label>Domain 2</label>
-                    <div>
-                      <select
-                        value={secondNiche}
-                        onChange={(e) => setSecondNiche(e.target.value)}
-                      >
-                        <option value="">Domain</option>
-                        {nichesArray.map((niche, index) => {
-                          return (
-                            <option key={index} value={niche}>
-                              {niche}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    </div>
-                  </div>
-                  <div className="inputTag">
-                    <label>Domain 3</label>
-                    <div>
-                      <select
-                        value={thirdNiche}
-                        onChange={(e) => setThirdNiche(e.target.value)}
-                      >
-                        <option value="">Domain</option>
-                        {nichesArray.map((niche, index) => {
-                          return (
-                            <option key={index} value={niche}>
-                              {niche}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    </div>
-                  </div>
-                </div>
-                <div className="wrapper">
-                  <div className="inputTag">
-                    <label>Coverletter</label>
-                    <div>
-                      <textarea
-                        value={coverLetter}
-                        onChange={(e) => setCoverLetter(e.target.value)}
-                        rows={10}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="wrapper">
-                  <div className="inputTag">
-                    <label>Upload your Resume</label>
-                    <div>
-                      <input
-                        type="file"
-                        onChange={resumeHandler}
-                        style={{ border: "none" }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-            <button type="submit">
-              Register
-            </button>
-            <p className="text-center">Already Have an Account?</p>
-            <Link to={"/login"}>Login Now</Link>
-          </form>
-        </div>
-      </section>
-    </>
+            </>
+          )}
+          <button type="submit" className="button button-block">Create account</button>
+        </form>
+        <p className="auth-switch">
+          Already have an account? <Link to="/login">Log in</Link>
+        </p>
+      </div>
+    </section>
   );
 };
 

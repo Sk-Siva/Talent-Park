@@ -1,46 +1,37 @@
 import { useState } from "react";
 import { useSelector } from "react-redux";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { GiHamburgerMenu } from "react-icons/gi";
+import { IoClose } from "react-icons/io5";
 const Navbar = () => {
   const [show, setShow] = useState(false);
-  const { isAuthenticated } = useSelector((state) => state.user);
+  const { isAuthenticated, authChecked } = useSelector((state) => state.user);
+  const close = () => setShow(false);
+
   return (
-    <>
-      <nav className={show ? "navbar show_navbar" : "navbar"}>
-        <div className="logo">
-          <img src="/Talent Park.png" alt="logo" height="60" width="900"/>
-        </div>
-        <div className="links">
-          <ul>
-            <li>
-              <Link to={"/"} onClick={() => setShow(!show)}>
-                HOME
-              </Link>
-            </li>
-            <li>
-              <Link to={"/jobs"} onClick={() => setShow(!show)}>
-                JOBS
-              </Link>
-            </li>
-            {isAuthenticated ? (
-              <li>
-                <Link to={"/dashboard"} onClick={() => setShow(!show)}>
-                  DASHBOARD
-                </Link>
-              </li>
-            ) : (
-              <li className="btn">
-                <Link to={"/login"} onClick={() => setShow(!show)}>
-                  LOGIN
-                </Link>
-              </li>
-            )}
-          </ul>
-        </div>
-        <GiHamburgerMenu className="hamburger" onClick={() => setShow(!show)} />
-      </nav>
-    </>
+    <header className="topbar">
+      <div className="topbar-inner">
+          <p>TALENT PARK</p>
+        <button
+          type="button"
+          className="menu-toggle"
+          aria-label={show ? "Close menu" : "Open menu"}
+          aria-expanded={show}
+          onClick={() => setShow(!show)}
+        >
+          {show ? <IoClose /> : <GiHamburgerMenu />}
+        </button>
+        <nav className={show ? "nav-links is-open" : "nav-links"}>
+          <NavLink to="/" onClick={close}>Home</NavLink>
+          <NavLink to="/jobs" onClick={close}>Jobs</NavLink>
+          {isAuthenticated ? (
+            <NavLink to="/dashboard" onClick={close}>Dashboard</NavLink>
+          ) : authChecked && (
+            <Link to="/login" className="button nav-cta" onClick={close}>Log in</Link>
+          )}
+        </nav>
+      </div>
+    </header>
   );
 };
 

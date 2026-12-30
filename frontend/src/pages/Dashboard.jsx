@@ -3,7 +3,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { logout, clearAllUserErrors } from "../store/slices/userSlice";
-import { LuMoveRight } from "react-icons/lu";
+import { FiUser, FiEdit3, FiLock, FiPlusCircle, FiBriefcase, FiInbox, FiFileText, FiLogOut, FiChevronDown } from "react-icons/fi";
+import Spinner from "../components/Spinner";
 import MyProfile from "../components/MyProfile";
 import UpdateProfile from "../components/UpdateProfile";
 import UpdatePassword from "../components/UpdatePassword";
@@ -16,7 +17,7 @@ const Dashboard = () => {
   const [show, setShow] = useState(false);
   const [componentName, setComponentName] = useState("My Profile");
 
-  const { loading, isAuthenticated, error, user } = useSelector(
+  const { loading, isAuthenticated, authChecked, error, user } = useSelector(
     (state) => state.user
   );
 
@@ -33,81 +34,62 @@ const Dashboard = () => {
       toast.error(error);
       dispatch(clearAllUserErrors());
     }
-    if (!isAuthenticated) {
+    if (authChecked && !isAuthenticated) {
       navigateTo("/");
     }
-  }, [dispatch, error, loading, isAuthenticated, navigateTo]);
+  }, [dispatch, error, loading, isAuthenticated, authChecked, navigateTo]);
+
+  if (!authChecked) return <Spinner />;
+
+  const sections = [
+    { name: "My Profile", label: "My profile", icon: <FiUser /> },
+    { name: "Update Profile", label: "Update profile", icon: <FiEdit3 /> },
+    { name: "Update Password", label: "Update password", icon: <FiLock /> },
+    ...(user && user.role === "Employer"
+      ? [
+          { name: "Job Post", label: "Post new job", icon: <FiPlusCircle /> },
+          { name: "My Jobs", label: "My jobs", icon: <FiBriefcase /> },
+          { name: "Applications", label: "Applications", icon: <FiInbox /> },
+        ]
+      : []),
+    ...(user && user.role === "Job Seeker"
+      ? [{ name: "My Applications", label: "My applications", icon: <FiFileText /> }]
+      : []),
+  ];
+  const current = sections.find((item) => item.name === componentName) || sections[0];
 
   return (
-    <section className="account">
-      <div className="component_header">
-        <p>Dashboard</p>
-        <p>
-          Welcome! <span>{user && user.name}</span>
-        </p>
-      </div>
-      <div className="container">
-        <div className={show ? "sidebar showSidebar" : "sidebar"}>
-          <ul className="sidebar_links">
-            <h4>Manage Account</h4>
-            <li>
-              <button onClick={() => { setComponentName("My Profile"); setShow(!show); }}>
-                My Profile
-              </button>
-            </li>
-            <li>
-              <button onClick={() => { setComponentName("Update Profile"); setShow(!show); }}>
-                Update Profile
-              </button>
-            </li>
-            <li>
-              <button onClick={() => { setComponentName("Update Password"); setShow(!show); }}>
-                Update Password
-              </button>
-            </li>
-
-            {user && user.role === "Employer" && (
-              <>
-                <li>
-                  <button onClick={() => { setComponentName("Job Post"); setShow(!show); }}>
-                    Post New Job
-                  </button>
-                </li>
-                <li>
-                  <button onClick={() => { setComponentName("My Jobs"); setShow(!show); }}>
-                    My Jobs
-                  </button>
-                </li>
-                <li>
-                  <button onClick={() => { setComponentName("Applications"); setShow(!show); }}>
-                    Applications
-                  </button>
-                </li>
-              </>
-            )}
-
-            {user && user.role === "Job Seeker" && (
-              <li>
-                <button onClick={() => { setComponentName("My Applications"); setShow(!show); }}>
-                  My Applications
+    <section className="page account">
+      <header className="account-header">
+        <h1>Welcome, {user && user.name}</h1>
+        <p>Manage your account from here.</p>
+      </header>
+      <div className="account-layout">
+        <nav className="sidebar" aria-label="Manage account">
+          <button type="button" className="sidebar-toggle" aria-expanded={show} onClick={() => setShow(!show)}>
+            <span>{current.icon}{current.label}</span>
+            <FiChevronDown className="chevron" />
+          </button>
+          <ul className={show ? "sidebar-links is-open" : "sidebar-links"}>
+            {sections.map((item) => (
+              <li key={item.name}>
+                <button
+                  type="button"
+                  className={item.name === componentName ? "is-active" : ""}
+                  aria-current={item.name === componentName ? "page" : undefined}
+                  onClick={() => { setComponentName(item.name); setShow(false); }}
+                >
+                  {item.icon}{item.label}
                 </button>
               </li>
-            )}
-
-            <li>
-              <button onClick={handleLogout}>Logout</button>
+            ))}
+            <li className="logout">
+              <button type="button" onClick={handleLogout}><FiLogOut />Log out</button>
             </li>
           </ul>
-        </div>
+        </nav>
 
         <div className="banner">
-          <div className={show ? "sidebar_icon move_right" : "sidebar_icon move_left"}>
-            <LuMoveRight
-              onClick={() => setShow(!show)}
-              className={show ? "left_arrow" : "right_arrow"}
-            />
-          </div>
-
           {/* Render the selected component */}
           {(() => {
             switch (componentName) {

@@ -1,5 +1,6 @@
+
 import { createSlice } from "@reduxjs/toolkit";
-import axios from "axios";
+import axios from "../../api/axios";
 
 const applicationSlice = createSlice({
   name: "applications",
@@ -40,54 +41,68 @@ const applicationSlice = createSlice({
 
 export const fetchEmployerApplications = () => async (dispatch) => {
   dispatch(applicationSlice.actions.request());
+
   try {
-    const response = await axios.get(`https://talent-park-production.up.railway.app/application/employer`, {
-      withCredentials: true,
-    });
+    const response = await axios.get("/application/employer");
+
     dispatch(applicationSlice.actions.success(response.data.applications));
   } catch (error) {
-    dispatch(applicationSlice.actions.failure(error.response?.data?.message || "Something went wrong"));
+    dispatch(
+      applicationSlice.actions.failure(
+        error.response?.data?.message || "Something went wrong"
+      )
+    );
   }
 };
 
 export const fetchJobSeekerApplications = () => async (dispatch) => {
   dispatch(applicationSlice.actions.request());
+
   try {
-    const response = await axios.get(`https://talent-park-production.up.railway.app/application/jobseeker`, {
-      withCredentials: true,
-    });
+    const response = await axios.get("/application/jobseeker");
+
     dispatch(applicationSlice.actions.success(response.data.applications));
   } catch (error) {
-    dispatch(applicationSlice.actions.failure(error.response?.data?.message || "Something went wrong"));
+    dispatch(
+      applicationSlice.actions.failure(
+        error.response?.data?.message || "Something went wrong"
+      )
+    );
   }
 };
 
 export const postApplication = (data, jobId) => async (dispatch) => {
   dispatch(applicationSlice.actions.request());
+
   try {
     const response = await axios.post(
-      `https://talent-park-production.up.railway.app/application/${jobId}/apply`,
-      data,
-      {
-        withCredentials: true,
-        headers: { "Content-Type": "multipart/form-data" },
-      }
+      `/application/${jobId}/apply`,
+      data
     );
+
     dispatch(applicationSlice.actions.successMessage(response.data.message));
   } catch (error) {
-    dispatch(applicationSlice.actions.failure(error.response?.data?.message || "Something went wrong"));
+    dispatch(
+      applicationSlice.actions.failure(
+        error.response?.data?.message || "Something went wrong"
+      )
+    );
   }
 };
 
 export const deleteApplication = (id) => async (dispatch) => {
   dispatch(applicationSlice.actions.request());
+
   try {
-    const response = await axios.delete(`https://talent-park-production.up.railway.app/application/${id}`, {
-      withCredentials: true,
-    });
+    const response = await axios.delete(`/application/${id}`);
+
     dispatch(applicationSlice.actions.successMessage(response.data.message));
   } catch (error) {
-    dispatch(applicationSlice.actions.failure(error.response?.data?.message || "Something went wrong"));
+    dispatch(
+      applicationSlice.actions.failure(
+        error.response?.data?.message || "Something went wrong"
+      )
+    );
   }
 };
 

@@ -1,5 +1,6 @@
+
 import { createSlice } from "@reduxjs/toolkit";
-import axios from "axios";
+import axios from "../../api/axios";
 
 const initialState = {
   jobs: [],
@@ -8,7 +9,7 @@ const initialState = {
   message: null,
   singleJob: {},
   myJobs: [],
-  fetched: false, // ✅ Added fetched flag
+  fetched: false,
 };
 
 const jobSlice = createSlice({
@@ -22,7 +23,7 @@ const jobSlice = createSlice({
     success(state, action) {
       state.loading = false;
       state.jobs = action.payload;
-      state.fetched = true; // ✅ Mark as fetched
+      state.fetched = true;
     },
     failure(state, action) {
       state.loading = false;
@@ -43,7 +44,7 @@ const jobSlice = createSlice({
     successMyJobs(state, action) {
       state.loading = false;
       state.myJobs = action.payload;
-      state.fetched = true; // ✅ Mark as fetched
+      state.fetched = true;
     },
     clearErrors(state) {
       state.error = null;
@@ -54,79 +55,98 @@ const jobSlice = createSlice({
   },
 });
 
-export const fetchJobs = (city, niche, searchKeyword = "") => async (dispatch) => {
-  try {
-    dispatch(jobSlice.actions.request());
-    let queryParams = new URLSearchParams();
-    if (searchKeyword) queryParams.append("searchKeyword", searchKeyword);
-    if (city && city !== "All") queryParams.append("city", city);
-    if (niche && niche !== "All") queryParams.append("niche", niche);
+export const fetchJobs =
+  (city, niche, searchKeyword = "") =>
+  async (dispatch) => {
+    try {
+      dispatch(jobSlice.actions.request());
 
-    const response = await axios.get(
-      `https://talent-park-production.up.railway.app/job/?${queryParams.toString()}`,
-      { withCredentials: true }
-    );
-    dispatch(jobSlice.actions.success(response.data.jobs));
-    dispatch(jobSlice.actions.clearErrors());
-  } catch (error) {
-    dispatch(jobSlice.actions.failure(error.response?.data?.message || "Error fetching jobs"));
-  }
-};
+      const queryParams = new URLSearchParams();
+
+      if (searchKeyword) queryParams.append("searchKeyword", searchKeyword);
+      if (city && city !== "All") queryParams.append("city", city);
+      if (niche && niche !== "All") queryParams.append("niche", niche);
+
+      const response = await axios.get(
+        `/job/?${queryParams.toString()}`
+      );
+
+      dispatch(jobSlice.actions.success(response.data.jobs));
+      dispatch(jobSlice.actions.clearErrors());
+    } catch (error) {
+      dispatch(
+        jobSlice.actions.failure(
+          error.response?.data?.message || "Error fetching jobs"
+        )
+      );
+    }
+  };
 
 export const fetchSingleJob = (jobId) => async (dispatch) => {
   dispatch(jobSlice.actions.request());
+
   try {
-    const response = await axios.get(
-      `https://talent-park-production.up.railway.app/job/${jobId}`,
-      { withCredentials: true }
-    );
+    const response = await axios.get(`/job/${jobId}`);
+
     dispatch(jobSlice.actions.successSingle(response.data.job));
     dispatch(jobSlice.actions.clearErrors());
   } catch (error) {
-    dispatch(jobSlice.actions.failure(error.response?.data?.message || "Error fetching job"));
+    dispatch(
+      jobSlice.actions.failure(
+        error.response?.data?.message || "Error fetching job"
+      )
+    );
   }
 };
 
 export const postJob = (data) => async (dispatch) => {
   dispatch(jobSlice.actions.request());
+
   try {
-    const response = await axios.post(
-      `https://talent-park-production.up.railway.app/job/`,
-      data,
-      { withCredentials: true, headers: { "Content-Type": "application/json" } }
-    );
+    const response = await axios.post("/job/", data);
+
     dispatch(jobSlice.actions.successPost(response.data.message));
     dispatch(jobSlice.actions.clearErrors());
   } catch (error) {
-    dispatch(jobSlice.actions.failure(error.response?.data?.message || "Error posting job"));
+    dispatch(
+      jobSlice.actions.failure(
+        error.response?.data?.message || "Error posting job"
+      )
+    );
   }
 };
 
 export const getMyJobs = () => async (dispatch) => {
   dispatch(jobSlice.actions.request());
+
   try {
-    const response = await axios.get(
-      `https://talent-park-production.up.railway.app/job/my-jobs`,
-      { withCredentials: true }
-    );
+    const response = await axios.get("/job/my-jobs");
+
     dispatch(jobSlice.actions.successMyJobs(response.data.myJobs));
     dispatch(jobSlice.actions.clearErrors());
   } catch (error) {
-    dispatch(jobSlice.actions.failure(error.response?.data?.message || "Error fetching my jobs"));
+    dispatch(
+      jobSlice.actions.failure(
+        error.response?.data?.message || "Error fetching my jobs"
+      )
+    );
   }
 };
 
 export const deleteJob = (id) => async (dispatch) => {
   dispatch(jobSlice.actions.request());
+
   try {
-    const response = await axios.delete(
-      `https://talent-park-production.up.railway.app/job/${id}`,
-      { withCredentials: true }
-    );
+    const response = await axios.delete(`/job/${id}`);
+
     dispatch(jobSlice.actions.successDelete(response.data.message));
     dispatch(jobSlice.actions.clearErrors());
   } catch (error) {
-    dispatch(jobSlice.actions.failure(error.response?.data?.message || "Error deleting job"));
+    dispatch(
+      jobSlice.actions.failure(
+        error.response?.data?.message || "Error deleting job"
+      )
+    );
   }
 };
 

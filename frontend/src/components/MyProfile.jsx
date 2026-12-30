@@ -3,90 +3,32 @@ import { useSelector } from "react-redux";
 
 const MyProfile = () => {
   const { user } = useSelector((state) => state.user);
+  const joined =
+    user && user.createdAt
+      ? new Date(user.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
+      : "";
+
   return (
-    <div className="account_components">
-      <h3>My Profile</h3>
-      <div>
-        <label>Full Name</label>
-        <input
-          type="text"
-          disabled
-          value={user && user.name}
-          onChange={(e) => e.target.value}
-        />
-      </div>
-      <div>
-        <label>Email Address</label>
-        <input
-          type="email"
-          disabled
-          value={user && user.email}
-          onChange={(e) => e.target.value}
-        />
-      </div>
-      {user && user.role === "Job Seeker" && (
-        <div>
-          <label>My Preferred Job Niches</label>
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "15px" }}
-          >
-            <input
-              type="text"
-              disabled
-              value={user && user.niches.firstNiche}
-              onChange={(e) => e.target.value}
-            />
-            <input
-              type="text"
-              disabled
-              value={user && user.niches.secondNiche}
-              onChange={(e) => e.target.value}
-            />
-            <input
-              type="text"
-              disabled
-              value={user && user.niches.thirdNiche}
-              onChange={(e) => e.target.value}
-            />
+    <div className="panel">
+      <h2>My profile</h2>
+      <dl className="details">
+        <div><dt>Full name</dt><dd>{user && user.name}</dd></div>
+        <div><dt>Email address</dt><dd>{user && user.email}</dd></div>
+        <div><dt>Phone number</dt><dd>{user && user.phone}</dd></div>
+        <div><dt>Address</dt><dd>{user && user.address}</dd></div>
+        <div><dt>Role</dt><dd>{user && user.role}</dd></div>
+        <div><dt>Joined on</dt><dd>{joined}</dd></div>
+        {user && user.role === "Job Seeker" && (
+          <div className="span-2">
+            <dt>Preferred job domains</dt>
+            <dd className="tags">
+              {[user.niches?.firstNiche, user.niches?.secondNiche, user.niches?.thirdNiche]
+                .filter(Boolean)
+                .map((item, index) => <span className="tag" key={index}>{item}</span>)}
+            </dd>
           </div>
-        </div>
-      )}
-      <div>
-        <label>Phone Number</label>
-        <input
-          type="number"
-          disabled
-          value={user && user.phone}
-          onChange={(e) => e.target.value}
-        />
-      </div>
-      <div>
-        <label>Address</label>
-        <input
-          type="text"
-          disabled
-          value={user && user.address}
-          onChange={(e) => e.target.value}
-        />
-      </div>
-      <div>
-        <label>Role</label>
-        <input
-          type="text"
-          disabled
-          value={user && user.role}
-          onChange={(e) => e.target.value}
-        />
-      </div>
-      <div>
-        <label>Joined On</label>
-        <input
-          type="text"
-          disabled
-          value={user && user.createdAt}
-          onChange={(e) => e.target.value}
-        />
-      </div>
+        )}
+      </dl>
     </div>
   );
 };

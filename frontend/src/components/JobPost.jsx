@@ -7,7 +7,6 @@ import {
   postJob,
   resetJobSlice,
 } from "../store/slices/jobSlice";
-import { CiCircleInfo } from "react-icons/ci";
 
 const JobPost = () => {
   const [title, setTitle] = useState("");
@@ -104,155 +103,98 @@ const JobPost = () => {
   }, [dispatch, error, loading, message]);
 
   return (
-    <div className="account_components">
-      <h3>Post A Job</h3>
-      <div>
-        <label>Title</label>
-        <input
-          type="text"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Job Title"
-        />
-      </div>
-      <div>
-        <label>Job Type</label>
-        <select value={jobType} onChange={(e) => setJobType(e.target.value)}>
-          <option value="">Select Job Type</option>
-          <option value="Full-time">Full-time</option>
-          <option value="Part-time">Part-time</option>
-        </select>
-      </div>
-      <div>
-        <label>Location (City)</label>
-        <select value={location} onChange={(e) => setLocation(e.target.value)}>
-          <option value="">Select Job Type</option>
-          {cities.map((element) => {
-            return <option value={element}>{element}</option>;
-          })}
-        </select>
-      </div>
-      <div>
-        <label>Company Name</label>
-        <input
-          type="text"
-          value={companyName}
-          onChange={(e) => setCompanyName(e.target.value)}
-          placeholder="Company Name"
-        />
-      </div>
-      <div>
-        <label>Company/Job Introduction</label>
-        <textarea
-          value={introduction}
-          onChange={(e) => setIntroduction(e.target.value)}
-          placeholder="Company / Job Introduction"
-          rows={7}
-        />
-      </div>
-      <div>
-        <label>Responsibilities</label>
-        <textarea
-          value={responsibilities}
-          onChange={(e) => setResponsibilities(e.target.value)}
-          placeholder="Job Responsibilities"
-          rows={7}
-        />
-      </div>
-      <div>
-        <label>Qualifications</label>
-        <textarea
-          value={qualifications}
-          onChange={(e) => setQualifications(e.target.value)}
-          placeholder="Required Qualifications For Job"
-          rows={7}
-        />
-      </div>
-      <div>
-        <div className="label-infoTag-wrapper">
-          <label>What We Offer</label>
-          <span>
-            <CiCircleInfo /> Optional
-          </span>
+    <div className="panel stack">
+      <h2>Post a job</h2>
+
+      <div className="form-section">
+        <h3>The role</h3>
+        <div className="grid-2">
+          <label className="field">
+            <span>Title</span>
+            <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Frontend Developer" />
+          </label>
+          <label className="field">
+            <span>Company name</span>
+            <input type="text" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Your company" />
+          </label>
+          <label className="field">
+            <span>Job type</span>
+            <select value={jobType} onChange={(e) => setJobType(e.target.value)}>
+              <option value="">Select job type</option>
+              <option value="Full-time">Full-time</option>
+              <option value="Part-time">Part-time</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>City</span>
+            <select value={location} onChange={(e) => setLocation(e.target.value)}>
+              <option value="">Select city</option>
+              {[...new Set(cities)].filter((city) => city !== "All").map((element) => (
+                <option key={element} value={element}>{element}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Job domain</span>
+            <select value={jobNiche} onChange={(e) => setJobNiche(e.target.value)}>
+              <option value="">Select job domain</option>
+              {domainsArray.map((element) => (
+                <option key={element} value={element}>{element}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Salary</span>
+            <input type="text" value={salary} onChange={(e) => setSalary(e.target.value)} placeholder="e.g. 50000 - 80000" />
+          </label>
+          <label className="field">
+            <span>Hiring multiple candidates? <em>Optional</em></span>
+            <select value={hiringMultipleCandidates} onChange={(e) => setHiringMultipleCandidates(e.target.value)}>
+              <option value="">Select an answer</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </label>
         </div>
-        <textarea
-          value={offers}
-          onChange={(e) => setOffers(e.target.value)}
-          placeholder="What are we offering in return!"
-          rows={7}
-        />
       </div>
-      <div>
-        <label>Job Domain</label>
-        <select value={jobNiche} onChange={(e) => setJobNiche(e.target.value)}>
-          <option value="">Select Job Domain</option>
-          {domainsArray.map((element) => {
-            return <option value={element}>{element}</option>;
-          })}
-        </select>
+
+      <div className="form-section">
+        <h3>Description</h3>
+        <p className="hint">End each point with a full stop so it shows as its own bullet.</p>
+        <label className="field">
+          <span>Company and job introduction</span>
+          <textarea value={introduction} onChange={(e) => setIntroduction(e.target.value)} placeholder="What your company does and why this role exists" rows={5} />
+        </label>
+        <label className="field">
+          <span>Responsibilities</span>
+          <textarea value={responsibilities} onChange={(e) => setResponsibilities(e.target.value)} placeholder="What the person will do" rows={5} />
+        </label>
+        <label className="field">
+          <span>Qualifications</span>
+          <textarea value={qualifications} onChange={(e) => setQualifications(e.target.value)} placeholder="Skills and experience required" rows={5} />
+        </label>
+        <label className="field">
+          <span>What we offer <em>Optional</em></span>
+          <textarea value={offers} onChange={(e) => setOffers(e.target.value)} placeholder="Benefits, training, perks" rows={5} />
+        </label>
       </div>
-      <div>
-        <label>Salary</label>
-        <input
-          type="text"
-          value={salary}
-          onChange={(e) => setSalary(e.target.value)}
-          placeholder="50000 - 800000"
-        />
-      </div>
-      <div>
-        <div className="label-infoTag-wrapper">
-          <label>Hiring Multiple Candidates?</label>
-          <span>
-            <CiCircleInfo /> Optional
-          </span>
+
+      <div className="form-section">
+        <h3>Website</h3>
+        <div className="grid-2">
+          <label className="field">
+            <span>Website name <em>Optional</em></span>
+            <input type="text" value={personalWebsiteTitle} onChange={(e) => setPersonalWebsiteTitle(e.target.value)} placeholder="e.g. Company careers page" />
+          </label>
+          <label className="field">
+            <span>Website link <em>Optional</em></span>
+            <input type="text" value={personalWebsiteUrl} onChange={(e) => setPersonalWebsiteUrl(e.target.value)} placeholder="https://" />
+          </label>
         </div>
-        <select
-          value={hiringMultipleCandidates}
-          onChange={(e) => setHiringMultipleCandidates(e.target.value)}
-        >
-          <option value="">Hiring Multiple Candidates?</option>
-          <option value="Yes">Yes</option>
-          <option value="No">No</option>
-        </select>
       </div>
-      <div>
-        <div className="label-infoTag-wrapper">
-          <label>Personal Website Name</label>
-          <span>
-            <CiCircleInfo /> Optional
-          </span>
-        </div>
-        <input
-          type="text"
-          value={personalWebsiteTitle}
-          onChange={(e) => setPersonalWebsiteTitle(e.target.value)}
-          placeholder="Peronsal Website Name/Title"
-        />
-      </div>
-      <div>
-        <div className="label-infoTag-wrapper">
-          <label>Personal Website Link (URL)</label>
-          <span>
-            <CiCircleInfo /> Optional
-          </span>
-        </div>
-        <input
-          type="text"
-          value={personalWebsiteUrl}
-          onChange={(e) => setPersonalWebsiteUrl(e.target.value)}
-          placeholder="Peronsal Website Link (URL)"
-        />
-      </div>
-      <div>
-        <button
-          style={{ margin: "0 auto" }}
-          className="btn"
-          onClick={handlePostJob}
-          disabled={loading}
-        >
-          Post Job
-        </button>
+
+      <div className="actions">
+        <button className="button" onClick={handlePostJob} disabled={loading}>Post job</button>
       </div>
     </div>
   );

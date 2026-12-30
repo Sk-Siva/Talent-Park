@@ -37,54 +37,52 @@ const Login = () => {
   }, [dispatch, error, loading, isAuthenticated]);
 
   return (
-    <>
-      <section className="authPage">
-        <div className="container login-container">
-          <div className="header">
-            <h3>Login to your account</h3>
-          </div>
-          <form onSubmit={handleLogin}>
-            <div className="inputTag">
-              <label>Login As</label>
-              <div>
-                <select value={role} onChange={(e) => setRole(e.target.value)}>
-                  <option value="">Select Role</option>
-                  <option value="Employer">Login as an Employer</option>
-                  <option value="Job Seeker">Login as a Job Seeker</option>
-                </select>
-              </div>
-            </div>
-            <div className="inputTag">
-              <label>Email</label>
-              <div>
+    <section className="auth">
+      <div className="auth-card">
+        <h1>Log in to your account</h1>
+        <form className="stack" onSubmit={handleLogin}>
+          <fieldset className="role-picker">
+            <legend>Log in as</legend>
+            {["Job Seeker", "Employer"].map((value) => (
+              <label key={value} className={role === value ? "is-selected" : ""}>
                 <input
-                  type="email"
-                  placeholder="Enter your email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  type="radio"
+                  name="role"
+                  value={value}
+                  checked={role === value}
+                  onChange={(e) => setRole(e.target.value)}
                 />
-              </div>
-            </div>
-            <div className="inputTag">
-              <label>Password</label>
-              <div>
-                <input
-                  type="password"
-                  placeholder="Enter Your Password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-            </div>
-            <button type="submit">
-              Login
-            </button>
-            <p className="text-center">Didn't Have an Account?</p>
-            <Link to={"/register"} className="">Register Now</Link>
-          </form>
-        </div>
-      </section>
-    </>
+                {value}
+              </label>
+            ))}
+          </fieldset>
+          <label className="field">
+            <span>Email</span>
+            <input
+              type="email"
+              placeholder="you@example.com"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>Password</span>
+            <input
+              type="password"
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+          <button type="submit" className="button button-block">Log in</button>
+        </form>
+        <p className="auth-switch">
+          New to Talent Park? <Link to="/register">Create an account</Link>
+        </p>
+      </div>
+    </section>
   );
 };
 
