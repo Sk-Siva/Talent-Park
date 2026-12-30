@@ -16,7 +16,7 @@ const PostApplication = () => {
   const { singleJob } = useSelector((state) => state.jobs);
   const { isAuthenticated, user } = useSelector((state) => state.user);
   const { loading, error, message } = useSelector(
-    (state) => state.applications
+    (state) => state.applications,
   );
 
   const { jobId } = useParams();
@@ -102,11 +102,24 @@ const PostApplication = () => {
             </Link>
           )}
           <ul className="meta">
-            <li><FaLocationDot aria-hidden="true" />{singleJob.location}</li>
-            <li><IoMdCash aria-hidden="true" />Rs. {singleJob.salary} a month</li>
-            <li><FaToolbox aria-hidden="true" />{singleJob.jobType}</li>
+            <li>
+              <FaLocationDot aria-hidden="true" />
+              {singleJob.location}
+            </li>
+            <li>
+              <IoMdCash aria-hidden="true" />
+              Rs. {singleJob.salary} a month
+            </li>
+            <li>
+              <FaToolbox aria-hidden="true" />
+              {singleJob.jobType}
+            </li>
           </ul>
-          {canApply && <a href="#apply" className="button jump-link">Apply for this job</a>}
+          {canApply && (
+            <a href="#apply" className="button jump-link">
+              Apply for this job
+            </a>
+          )}
         </header>
 
         <section>
@@ -114,38 +127,40 @@ const PostApplication = () => {
           <p>{singleJob.introduction}</p>
         </section>
         {singleJob.qualifications && (
-            <section>
-              <h2>Qualifications</h2>
-              <ul className="bullets">
-                {qualifications.map((element) => (
-                  <li key={element}>{element}</li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <section>
+            <h2>Qualifications</h2>
+            <ul className="bullets">
+              {qualifications.map((element) => (
+                <li key={element}>{element}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         {singleJob.responsibilities && (
-            <section>
-              <h2>Responsibilities</h2>
-              <ul className="bullets">
-                {responsibilities.map((element) => (
-                  <li key={element}>{element}</li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <section>
+            <h2>Responsibilities</h2>
+            <ul className="bullets">
+              {responsibilities.map((element) => (
+                <li key={element}>{element}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         {singleJob.offers && (
-            <section>
-              <h2>What we offer</h2>
-              <ul className="bullets">
-                {offering.map((element) => (
-                  <li key={element}>{element}</li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <section>
+            <h2>What we offer</h2>
+            <ul className="bullets">
+              {offering.map((element) => (
+                <li key={element}>{element}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         <section>
           <h2>Job domain</h2>
-          <p><span className="tag">{singleJob.jobNiche}</span></p>
+          <p>
+            <span className="tag">{singleJob.jobNiche}</span>
+          </p>
         </section>
       </div>
 
@@ -157,26 +172,55 @@ const PostApplication = () => {
         </label>
         <label className="field">
           <span>Your name</span>
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
         </label>
         <label className="field">
           <span>Your email</span>
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </label>
         <label className="field">
           <span>Phone number</span>
-          <input type="number" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <input
+            type="number"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
         </label>
         <label className="field">
           <span>Address</span>
-          <input type="text" value={address} onChange={(e) => setAddress(e.target.value)} />
+          <input
+            type="text"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+          />
         </label>
         {user && user.role === "Job Seeker" && (
           <>
             <label className="field">
               <span>Cover letter</span>
-              <textarea value={coverLetter} onChange={(e) => setCoverLetter(e.target.value)} rows={8} />
+              <textarea
+                value={coverLetter}
+                onChange={(e) => setCoverLetter(e.target.value)}
+                rows={8}
+              />
             </label>
+            {user.resume?.url && (
+              <p className="hint">
+                You have a saved resume.{" "}
+                <a href={user.resume.url} target="_blank" rel="noreferrer">
+                  View it
+                </a>
+                . Choose a file only if you want to send a different one.
+              </p>
+            )}
             <label className="field">
               <span>Resume</span>
               <input type="file" onChange={resumeHandler} />
@@ -184,7 +228,11 @@ const PostApplication = () => {
           </>
         )}
         {canApply && (
-          <button className="button button-block" onClick={handlePostApplication} disabled={loading}>
+          <button
+            className="button button-block"
+            onClick={handlePostApplication}
+            disabled={loading}
+          >
             Apply
           </button>
         )}

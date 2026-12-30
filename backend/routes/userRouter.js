@@ -1,13 +1,15 @@
 import express from "express";
-import { 
-  getUser, 
-  login, 
-  logout, 
-  register, 
-  updatePassword, 
-  updateProfile 
+import {
+  getUser,
+  login,
+  logout,
+  register,
+  updatePassword,
+  updateProfile,
 } from "../controllers/userController.js";
-import { isAuthenticated } from "../middlewares/auth.js";
+
+import { analyzeResumeFile } from "../controllers/resumeController.js";
+import { isAuthenticated, isAuthorized } from "../middlewares/auth.js";
 
 const router = express.Router();
 
@@ -28,5 +30,13 @@ router.put("/update/profile", isAuthenticated, updateProfile);
 
 // Route to update user password (requires authentication)
 router.put("/update/password", isAuthenticated, updatePassword);
+
+// Resume Analyzer: authenticated Job Seekers only
+router.post(
+  "/resume/analyze",
+  isAuthenticated,
+  isAuthorized("Job Seeker"),
+  analyzeResumeFile,
+);
 
 export default router;

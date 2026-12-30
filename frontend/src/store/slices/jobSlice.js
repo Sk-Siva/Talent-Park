@@ -1,4 +1,3 @@
-
 import { createSlice } from "@reduxjs/toolkit";
 import axios from "../../api/axios";
 
@@ -67,17 +66,17 @@ export const fetchJobs =
       if (city && city !== "All") queryParams.append("city", city);
       if (niche && niche !== "All") queryParams.append("niche", niche);
 
-      const response = await axios.get(
-        `/job/?${queryParams.toString()}`
-      );
+      const query = queryParams.toString();
+
+      const response = await axios.get(`/job${query ? `?${query}` : ""}`);
 
       dispatch(jobSlice.actions.success(response.data.jobs));
       dispatch(jobSlice.actions.clearErrors());
     } catch (error) {
       dispatch(
         jobSlice.actions.failure(
-          error.response?.data?.message || "Error fetching jobs"
-        )
+          error.response?.data?.message || "Error fetching jobs",
+        ),
       );
     }
   };
@@ -93,8 +92,8 @@ export const fetchSingleJob = (jobId) => async (dispatch) => {
   } catch (error) {
     dispatch(
       jobSlice.actions.failure(
-        error.response?.data?.message || "Error fetching job"
-      )
+        error.response?.data?.message || "Error fetching job",
+      ),
     );
   }
 };
@@ -103,15 +102,15 @@ export const postJob = (data) => async (dispatch) => {
   dispatch(jobSlice.actions.request());
 
   try {
-    const response = await axios.post("/job/", data);
+    const response = await axios.post("/job", data);
 
     dispatch(jobSlice.actions.successPost(response.data.message));
     dispatch(jobSlice.actions.clearErrors());
   } catch (error) {
     dispatch(
       jobSlice.actions.failure(
-        error.response?.data?.message || "Error posting job"
-      )
+        error.response?.data?.message || "Error posting job",
+      ),
     );
   }
 };
@@ -127,8 +126,8 @@ export const getMyJobs = () => async (dispatch) => {
   } catch (error) {
     dispatch(
       jobSlice.actions.failure(
-        error.response?.data?.message || "Error fetching my jobs"
-      )
+        error.response?.data?.message || "Error fetching my jobs",
+      ),
     );
   }
 };
@@ -144,8 +143,8 @@ export const deleteJob = (id) => async (dispatch) => {
   } catch (error) {
     dispatch(
       jobSlice.actions.failure(
-        error.response?.data?.message || "Error deleting job"
-      )
+        error.response?.data?.message || "Error deleting job",
+      ),
     );
   }
 };
