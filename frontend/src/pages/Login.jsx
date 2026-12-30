@@ -76,7 +76,20 @@ const Login = () => {
               onChange={(e) => setPassword(e.target.value)}
             />
           </label>
-          <button type="submit" className="button button-block">Log in</button>
+          <button
+              type="submit"
+              className="button button-block"
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <span className="button-loader"></span>
+                  Logging in...
+                </>
+              ) : (
+                "Log in"
+              )}
+            </button>
         </form>
         <p className="auth-switch">
           New to Talent Park? <Link to="/register">Create an account</Link>

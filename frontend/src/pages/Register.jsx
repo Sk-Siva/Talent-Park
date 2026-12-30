@@ -208,7 +208,20 @@ const Register = () => {
               </div>
             </>
           )}
-          <button type="submit" className="button button-block">Create account</button>
+          <button
+                type="submit"
+                className="button button-block"
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <span className="button-loader"></span>
+                    Creating account...
+                  </>
+                ) : (
+                  "Create account"
+                )}
+              </button>
         </form>
         <p className="auth-switch">
           Already have an account? <Link to="/login">Log in</Link>

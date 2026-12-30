@@ -11,8 +11,7 @@ const Navbar = () => {
   return (
     <header className="topbar">
       <div className="topbar-inner">
-          <p>TALENT PARK</p>
-        <button
+<p className="brand-name">TALENT PARK</p>        <button
           type="button"
           className="menu-toggle"
           aria-label={show ? "Close menu" : "Open menu"}
