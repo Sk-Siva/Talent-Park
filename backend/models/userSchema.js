@@ -28,7 +28,7 @@ const userSchema = new mongoose.Schema({
   },
   address: {
     type: String,
-    required: [true, "Address is required."],
+    default: "",
     trim: true,
   },
   niches: {

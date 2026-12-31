@@ -1,9 +1,11 @@
 import path from "path";
 import fs from "fs/promises";
 import mammoth from "mammoth";
+import { createRequire } from "module";
+
 import { catchAsyncErrors } from "../middlewares/catchAsyncErrors.js";
 import ErrorHandler from "../middlewares/error.js";
-import { createRequire } from "module";
+import { analyzeResumeWithGemini } from "./geminiResumeAnalyzer.js";
 
 const require = createRequire(import.meta.url);
 const pdf = require("pdf-parse");
@@ -179,40 +181,60 @@ const ACTION_VERBS = [
   "resolved",
 ];
 
+// =====================================
+// RULE-BASED RESUME ANALYSIS
+// Runs ONLY when Gemini fails.
+// =====================================
+
 const analyzeResume = (text) => {
   const normalized = text.replace(/\s+/g, " ").trim();
-  const lowerText = normalized.toLowerCase();
+
   const words = normalized.match(/\b[\w+#.-]+\b/g) || [];
   const wordCount = words.length;
 
+  // Detect resume sections.
   const sections = Object.entries(SECTION_PATTERNS).map(([name, pattern]) => ({
     name,
     found: pattern.test(normalized),
   }));
 
-  const foundSkills = SKILLS.filter((skill) =>
-    new RegExp(
-      `(^|[^a-z0-9+#])${skill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9+#])`,
+  // Detect skills.
+  const foundSkills = SKILLS.filter((skill) => {
+    const escapedSkill = skill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    const pattern = new RegExp(
+      `(^|[^a-z0-9+#])${escapedSkill}($|[^a-z0-9+#])`,
       "i",
-    ).test(normalized),
-  );
+    );
+
+    return pattern.test(normalized);
+  });
 
   const missingSections = sections
     .filter((section) => !section.found)
     .map((section) => section.name);
 
+  // Contact details.
   const emailFound = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(
     normalized,
   );
 
   const phoneFound = /(?:\+?\d[\d\s().-]{7,}\d)/.test(normalized);
 
+  // Count different action verbs.
   const actionVerbCount = ACTION_VERBS.filter((verb) =>
     new RegExp(`\\b${verb}\\b`, "i").test(normalized),
   ).length;
 
-  const hasNumbersOrMetrics = /\b\d+(?:\.\d+)?%?\b/.test(normalized);
+  // Detect measurable achievements.
+  const metricMatches =
+    normalized.match(
+      /\b\d+(?:\.\d+)?\s*(?:%|percent|users|customers|clients|projects|hours|days|months|years|employees|members|sales|revenue|requests|tickets)\b/gi,
+    ) || [];
 
+  const metricCount = metricMatches.length;
+
+  // Find frequently repeated meaningful words.
   const frequency = {};
 
   words.forEach((word) => {
@@ -227,8 +249,20 @@ const analyzeResume = (text) => {
     .filter(([, count]) => count >= 4)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8)
-    .map(([word, count]) => ({ word, count }));
+    .map(([word, count]) => ({
+      word,
+      count,
+    }));
 
+  // Count excess repetition.
+  const repetitionExcess = Object.values(frequency).reduce(
+    (total, count) => total + Math.max(0, count - 1),
+    0,
+  );
+
+  const firstPersonWords = normalized.match(/\b(i|my|me|mine)\b/gi) || [];
+
+  // Writing checks.
   const writingChecks = [];
 
   if (wordCount < 250) {
@@ -237,13 +271,16 @@ const analyzeResume = (text) => {
       message:
         "Your resume is quite short. Consider adding relevant projects, skills or experience where appropriate.",
     });
-  }
-
-  if (wordCount > 1000) {
+  } else if (wordCount > 1000) {
     writingChecks.push({
       type: "warning",
       message:
         "Your resume contains a lot of text. Consider removing information that is not relevant to your target role.",
+    });
+  } else {
+    writingChecks.push({
+      type: "good",
+      message: "Your resume has a reasonable amount of content.",
     });
   }
 
@@ -263,7 +300,7 @@ const analyzeResume = (text) => {
     });
   }
 
-  if (!/\b(i|my|me)\b/i.test(normalized)) {
+  if (firstPersonWords.length === 0) {
     writingChecks.push({
       type: "good",
       message:
@@ -283,6 +320,11 @@ const analyzeResume = (text) => {
       message:
         "Some words appear repeatedly. Review the repeated-word list and consider varying your wording.",
     });
+  } else {
+    writingChecks.push({
+      type: "good",
+      message: "No frequently repeated meaningful words were detected.",
+    });
   }
 
   if (actionVerbCount < 3) {
@@ -298,28 +340,102 @@ const analyzeResume = (text) => {
     });
   }
 
-  if (!hasNumbersOrMetrics) {
+  if (metricCount === 0) {
     writingChecks.push({
       type: "warning",
       message:
         "Where possible, include measurable results such as percentages, time saved or project outcomes.",
     });
+  } else {
+    writingChecks.push({
+      type: "good",
+      message: "Your resume contains measurable results or quantities.",
+    });
   }
 
-  // This is a basic content-quality score, not an ATS compatibility score.
-  let score = 0;
+  // =====================================
+  // RESUME CONTENT SCORE: 100 POINTS
+  // =====================================
 
-  score += sections.filter((section) => section.found).length * 5;
-  score += Math.min(foundSkills.length, 10) * 3;
-  score += wordCount >= 250 && wordCount <= 1000 ? 15 : 7;
-  score += emailFound ? 5 : 0;
-  score += phoneFound ? 5 : 0;
-  score += Math.min(actionVerbCount, 5) * 2;
-  score += hasNumbersOrMetrics ? 5 : 0;
-  score += repeatedWords.length === 0 ? 5 : 0;
+  const sectionPoints = Math.round(
+    (sections.filter((section) => section.found).length / sections.length) * 20,
+  );
 
-  score = Math.min(100, score);
+  const skillPoints = Math.round((Math.min(foundSkills.length, 10) / 10) * 20);
 
+  let lengthPoints = 3;
+
+  if (wordCount >= 250 && wordCount <= 1000) {
+    lengthPoints = 10;
+  } else if (
+    (wordCount >= 150 && wordCount < 250) ||
+    (wordCount > 1000 && wordCount <= 1200)
+  ) {
+    lengthPoints = 6;
+  }
+
+  const contactPoints = (emailFound ? 5 : 0) + (phoneFound ? 5 : 0);
+
+  const actionVerbPoints = Math.round((Math.min(actionVerbCount, 5) / 5) * 15);
+
+  const metricPoints = Math.round((Math.min(metricCount, 5) / 5) * 10);
+
+  const repetitionPoints = Math.max(
+    0,
+    10 - Math.min(Math.round(repetitionExcess * 1.5), 10),
+  );
+
+  const writingPoints = firstPersonWords.length === 0 ? 5 : 2;
+
+  const scoreBreakdown = {
+    sections: {
+      label: "Resume sections",
+      earned: sectionPoints,
+      max: 20,
+    },
+    skills: {
+      label: "Skills detected",
+      earned: skillPoints,
+      max: 20,
+    },
+    length: {
+      label: "Resume length",
+      earned: lengthPoints,
+      max: 10,
+    },
+    contact: {
+      label: "Contact details",
+      earned: contactPoints,
+      max: 10,
+    },
+    actionVerbs: {
+      label: "Action verbs",
+      earned: actionVerbPoints,
+      max: 15,
+    },
+    metrics: {
+      label: "Measurable achievements",
+      earned: metricPoints,
+      max: 10,
+    },
+    repetition: {
+      label: "Word repetition",
+      earned: repetitionPoints,
+      max: 10,
+    },
+    writing: {
+      label: "Professional writing",
+      earned: writingPoints,
+      max: 5,
+    },
+  };
+
+  const score = Object.values(scoreBreakdown).reduce(
+    (total, item) => total + item.earned,
+    0,
+  );
+
+  // Suggestions.
   const suggestions = [];
 
   if (missingSections.length) {
@@ -340,7 +456,7 @@ const analyzeResume = (text) => {
     );
   }
 
-  if (actionVerbCount < 3 || !hasNumbersOrMetrics) {
+  if (actionVerbCount < 3 || metricCount === 0) {
     suggestions.push(
       "Describe achievements using action verbs and measurable results wherever possible.",
     );
@@ -360,12 +476,14 @@ const analyzeResume = (text) => {
 
   return {
     score,
+    scoreBreakdown,
     wordCount,
     sections,
     skills: foundSkills,
     repeatedWords,
     writingChecks,
     suggestions,
+    metricCount,
     contactDetails: {
       emailFound,
       phoneFound,
@@ -373,43 +491,60 @@ const analyzeResume = (text) => {
   };
 };
 
+// =====================================
+// RESUME FILE UPLOAD AND ANALYSIS
+// =====================================
+
 export const analyzeResumeFile = catchAsyncErrors(async (req, res, next) => {
+  console.log("[RESUME] Controller reached.");
+
   const uploadedFile = req.files?.resume;
 
   if (!uploadedFile || Array.isArray(uploadedFile)) {
     return next(new ErrorHandler("Please upload one resume file.", 400));
   }
 
-  const extension = path.extname(uploadedFile.name).toLowerCase();
-
-  if (![".pdf", ".docx"].includes(extension)) {
-    await fs.unlink(uploadedFile.tempFilePath).catch(() => {});
-
-    return next(
-      new ErrorHandler("Only PDF and DOCX files are supported.", 400),
-    );
-  }
-
-  if (uploadedFile.size > MAX_FILE_SIZE) {
-    await fs.unlink(uploadedFile.tempFilePath).catch(() => {});
-
-    return next(
-      new ErrorHandler("Resume file must be smaller than 5 MB.", 400),
-    );
-  }
-
   const tempPath = uploadedFile.tempFilePath;
 
   try {
+    const extension = path.extname(uploadedFile.name).toLowerCase();
+
+    console.log("[RESUME] Uploaded file:", uploadedFile.name);
+    console.log("[RESUME] File size:", uploadedFile.size);
+
+    if (![".pdf", ".docx"].includes(extension)) {
+      return next(
+        new ErrorHandler("Only PDF and DOCX files are supported.", 400),
+      );
+    }
+
+    if (uploadedFile.size > MAX_FILE_SIZE) {
+      return next(
+        new ErrorHandler("Resume file must be smaller than 5 MB.", 400),
+      );
+    }
+
+    if (!uploadedFile.size) {
+      return next(new ErrorHandler("The selected file is empty.", 400));
+    }
+
+    // Extract resume text.
     let extractedText = "";
+
+    console.log("[RESUME] Extracting resume text...");
 
     if (extension === ".pdf") {
       const data = await pdf(await fs.readFile(tempPath));
       extractedText = data.text;
     } else {
-      const result = await mammoth.extractRawText({ path: tempPath });
+      const result = await mammoth.extractRawText({
+        path: tempPath,
+      });
+
       extractedText = result.value;
     }
+
+    console.log("[RESUME] Extracted text length:", extractedText?.length || 0);
 
     if (!extractedText || extractedText.trim().length < 50) {
       return next(
@@ -420,7 +555,50 @@ export const analyzeResumeFile = catchAsyncErrors(async (req, res, next) => {
       );
     }
 
-    const result = analyzeResume(extractedText);
+    // =====================================
+    // TRY GEMINI FIRST
+    // RULE-BASED ONLY IF GEMINI FAILS
+    // =====================================
+
+    let result;
+
+    try {
+      console.log("[RESUME] Trying Gemini AI analysis first...");
+
+      const aiResult = await analyzeResumeWithGemini(extractedText);
+
+      if (
+        !aiResult ||
+        aiResult.available !== true ||
+        !Number.isInteger(Number(aiResult.contentScore))
+      ) {
+        throw new Error("Gemini returned an invalid analysis result.");
+      }
+
+      console.log("[RESUME] Gemini analysis successful.");
+      console.log("[RESUME] Gemini score:", aiResult.contentScore);
+
+      result = {
+        analysisType: "ai",
+        score: aiResult.contentScore,
+        aiAnalysis: aiResult,
+      };
+    } catch (error) {
+      console.error(
+        "[RESUME] Gemini analysis failed. Switching to rule-based fallback.",
+      );
+      console.error("[RESUME] Error:", error.message);
+
+      console.log("[RESUME] Running rule-based analysis...");
+
+      result = {
+        ...analyzeResume(extractedText),
+        analysisType: "rule-based",
+      };
+
+      console.log("[RESUME] Rule-based fallback completed.");
+      console.log("[RESUME] Rule-based score:", result.score);
+    }
 
     return res.status(200).json({
       success: true,
@@ -428,7 +606,7 @@ export const analyzeResumeFile = catchAsyncErrors(async (req, res, next) => {
       result,
     });
   } catch (error) {
-    console.error("Resume analysis error:", error.message);
+    console.error("[RESUME] Resume extraction error:", error.message);
 
     return next(
       new ErrorHandler(
@@ -438,7 +616,9 @@ export const analyzeResumeFile = catchAsyncErrors(async (req, res, next) => {
     );
   } finally {
     if (tempPath) {
-      await fs.unlink(tempPath).catch(() => {});
+      await fs.unlink(tempPath).catch((error) => {
+        console.error("[RESUME] Temporary file cleanup failed:", error.message);
+      });
     }
   }
 });

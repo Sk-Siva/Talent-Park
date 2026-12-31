@@ -2100,3 +2100,35 @@ details p {
     text-align: left;
   }
 }
+
+.resume-ai-assessment {
+  display: grid;
+  gap: 18px;
+}
+
+.resume-ai-assessment > div {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.resume-ai-assessment > div:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.resume-ai-assessment strong {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--pine);
+}
+
+.resume-ai-assessment p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.resume-ai-list {
+  display: grid;
+  gap: 10px;
+}

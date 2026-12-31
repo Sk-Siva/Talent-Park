@@ -6,7 +6,6 @@ import api from "../api/axios";
 import {
   FiFileText,
   FiUploadCloud,
-  FiArrowLeft,
   FiCheckCircle,
   FiAlertCircle,
   FiX,
@@ -31,13 +30,51 @@ const ResumeAnalyzer = () => {
 
   const MAX_SIZE = 5 * 1024 * 1024;
 
+  const isAIAnalysis = result?.analysisType === "ai";
+  const aiAnalysis = result?.aiAnalysis;
+
+  const sections = Array.isArray(result?.sections) ? result.sections : [];
+
+  const skills = Array.isArray(result?.skills) ? result.skills : [];
+
+  const repeatedWords = Array.isArray(result?.repeatedWords)
+    ? result.repeatedWords
+    : [];
+
+  const writingChecks = Array.isArray(result?.writingChecks)
+    ? result.writingChecks
+    : [];
+
+  const suggestions = isAIAnalysis
+    ? Array.isArray(aiAnalysis?.improvementSuggestions)
+      ? aiAnalysis.improvementSuggestions
+      : []
+    : Array.isArray(result?.suggestions)
+      ? result.suggestions
+      : [];
+
+  const scoreBreakdown =
+    result?.scoreBreakdown && typeof result.scoreBreakdown === "object"
+      ? Object.entries(result.scoreBreakdown)
+      : [];
+
+  const contactDetails = result?.contactDetails || {};
+
   const validateFile = (selectedFile) => {
     if (!selectedFile) return false;
 
     const extension = selectedFile.name.split(".").pop().toLowerCase();
 
-    if (!["pdf", "docx"].includes(extension)) {
-      setError("Please select a PDF or DOCX file.");
+    const allowedTypes = [
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ];
+
+    if (
+      !["pdf", "docx"].includes(extension) ||
+      (selectedFile.type && !allowedTypes.includes(selectedFile.type))
+    ) {
+      setError("Please select a valid PDF or DOCX file.");
       return false;
     }
 
@@ -54,6 +91,7 @@ const ResumeAnalyzer = () => {
     setError("");
     setResult(null);
     setFile(selectedFile);
+
     return true;
   };
 
@@ -95,7 +133,21 @@ const ResumeAnalyzer = () => {
     try {
       const response = await api.post("/user/resume/analyze", formData);
 
-      setResult(response.data.result);
+      if (!response.data?.result) {
+        throw new Error("Unable to analyze your resume. Please try again.");
+      }
+
+      const analysis = response.data.result;
+
+      if (
+        !Number.isFinite(Number(analysis.score)) ||
+        Number(analysis.score) < 0 ||
+        Number(analysis.score) > 100
+      ) {
+        throw new Error("Invalid analysis result. Please try again.");
+      }
+
+      setResult(analysis);
     } catch (err) {
       if (err.response?.status === 401 || err.response?.status === 403) {
         setError(
@@ -105,11 +157,22 @@ const ResumeAnalyzer = () => {
       } else {
         setError(
           err.response?.data?.message ||
+            err.message ||
             "Resume analysis failed. Please try again.",
         );
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const resetAnalyzer = () => {
+    setResult(null);
+    setFile(null);
+    setError("");
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
     }
   };
 
@@ -149,7 +212,7 @@ const ResumeAnalyzer = () => {
           <h1>
             Resume <span>Analyzer</span>
           </h1>
-          <p>Get a better understanding of your resume.</p>
+          <p>Understand your resume better and discover ways to improve it.</p>
         </div>
 
         {!result && (
@@ -179,7 +242,6 @@ const ResumeAnalyzer = () => {
               </div>
 
               <h3>Drag and drop your resume here</h3>
-
               <p>or browse files from your device</p>
 
               <button
@@ -266,22 +328,22 @@ const ResumeAnalyzer = () => {
               <div>
                 <span className="home-section-label">ANALYSIS COMPLETE</span>
                 <h2>Your resume review</h2>
-                <p>Here is a basic content-quality review of your resume.</p>
+                <p>
+                  Here is your resume assessment and some ways to make it
+                  stronger.
+                </p>
               </div>
 
               <button
                 type="button"
                 className="resume-again-button"
-                onClick={() => {
-                  setResult(null);
-                  setFile(null);
-                  setError("");
-                }}
+                onClick={resetAnalyzer}
               >
                 <FiRefreshCw /> Analyze another
               </button>
             </div>
 
+            {/* Main score */}
             <div className="resume-score-card">
               <div className="resume-score-circle">
                 <strong>{result.score}</strong>
@@ -290,103 +352,203 @@ const ResumeAnalyzer = () => {
 
               <div>
                 <h3>Resume content score</h3>
+
                 <p>
-                  This score measures basic resume content checks. It is not an
-                  official ATS score or a prediction of whether you will get an
-                  interview.
+                  Your score reflects the overall quality of your resume content
+                  and the opportunities available to improve it.
                 </p>
+
+                <span className="resume-status found">
+                  <FiCheckCircle />
+                  Analysis completed
+                </span>
               </div>
             </div>
 
-            <div className="resume-stat-grid">
-              <article className="resume-stat-card">
-                <FiFileText />
-                <strong>{result.wordCount}</strong>
-                <span>Words detected</span>
-              </article>
+            {/* Gemini analysis */}
+            {isAIAnalysis && aiAnalysis && (
+              <>
+                <article className="resume-result-card resume-writing-card">
+                  <h3>
+                    <FiBarChart2 /> Overall assessment
+                  </h3>
 
-              <article className="resume-stat-card">
-                <FiSearch />
-                <strong>{result.skills.length}</strong>
-                <span>Skills detected</span>
-              </article>
+                  <p>{aiAnalysis.overallAssessment}</p>
 
-              <article className="resume-stat-card">
-                <FiCheckCircle />
-                <strong>
-                  {result.sections.filter((item) => item.found).length}/
-                  {result.sections.length}
-                </strong>
-                <span>Sections found</span>
-              </article>
-            </div>
+                  {aiAnalysis.scoreReason && (
+                    <>
+                      <p>
+                        <strong>Score explanation</strong>
+                      </p>
+                      <p>{aiAnalysis.scoreReason}</p>
+                    </>
+                  )}
+                </article>
 
-            <div className="resume-result-grid">
-              <article className="resume-result-card">
-                <h3>
-                  <FiFileText /> Resume sections
-                </h3>
+                <div className="resume-result-grid">
+                  <article className="resume-result-card">
+                    <h3>
+                      <FiCheckCircle /> Your strengths
+                    </h3>
 
-                <div className="resume-section-list">
-                  {result.sections.map((section) => (
-                    <div className="resume-section-row" key={section.name}>
-                      <span>
-                        {section.name.charAt(0).toUpperCase() +
-                          section.name.slice(1)}
-                      </span>
+                    {aiAnalysis.strengths?.length ? (
+                      <div className="resume-ai-list">
+                        {aiAnalysis.strengths.map((item, index) => (
+                          <div className="resume-writing-item" key={index}>
+                            <FiCheckCircle className="good" />
+                            <p>{item}</p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p>No specific strengths were identified.</p>
+                    )}
+                  </article>
 
-                      {section.found ? (
-                        <span className="resume-status found">
-                          <FiCheckCircle /> Found
-                        </span>
-                      ) : (
-                        <span className="resume-status missing">
-                          <FiAlertCircle /> Not detected
-                        </span>
-                      )}
-                    </div>
-                  ))}
+                  <article className="resume-result-card">
+                    <h3>
+                      <FiAlertCircle /> Areas to improve
+                    </h3>
+
+                    {aiAnalysis.weaknesses?.length ? (
+                      <div className="resume-ai-list">
+                        {aiAnalysis.weaknesses.map((item, index) => (
+                          <div className="resume-writing-item" key={index}>
+                            <FiAlertCircle className="warning" />
+                            <p>{item}</p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p>No major weaknesses were identified.</p>
+                    )}
+                  </article>
                 </div>
-              </article>
 
-              <article className="resume-result-card">
-                <h3>
-                  <FiSearch /> Detected skills
-                </h3>
+                <article className="resume-result-card resume-writing-card">
+                  <h3>
+                    <FiSearch /> Detailed assessment
+                  </h3>
 
-                {result.skills.length ? (
-                  <div className="resume-skill-tags">
-                    {result.skills.map((skill) => (
-                      <span key={skill}>{skill}</span>
+                  <div className="resume-ai-assessment">
+                    {[
+                      ["Skills", aiAnalysis.skillsAssessment],
+                      ["Experience", aiAnalysis.experienceAssessment],
+                      ["Projects", aiAnalysis.projectsAssessment],
+                      ["Writing quality", aiAnalysis.writingAssessment],
+                    ]
+                      .filter(([, value]) => value)
+                      .map(([label, value]) => (
+                        <div key={label}>
+                          <strong>{label}</strong>
+                          <p>{value}</p>
+                        </div>
+                      ))}
+                  </div>
+                </article>
+              </>
+            )}
+
+            {/* Resume statistics */}
+            {(typeof result.wordCount === "number" ||
+              sections.length > 0 ||
+              skills.length > 0) && (
+              <div className="resume-stat-grid">
+                {typeof result.wordCount === "number" && (
+                  <article className="resume-stat-card">
+                    <FiFileText />
+                    <strong>{result.wordCount}</strong>
+                    <span>Words detected</span>
+                  </article>
+                )}
+
+                {skills.length > 0 && (
+                  <article className="resume-stat-card">
+                    <FiSearch />
+                    <strong>{skills.length}</strong>
+                    <span>Skills detected</span>
+                  </article>
+                )}
+
+                {sections.length > 0 && (
+                  <article className="resume-stat-card">
+                    <FiCheckCircle />
+                    <strong>
+                      {sections.filter((item) => item.found).length}/
+                      {sections.length}
+                    </strong>
+                    <span>Sections found</span>
+                  </article>
+                )}
+              </div>
+            )}
+
+            {/* Resume sections */}
+            {sections.length > 0 && (
+              <div className="resume-result-grid">
+                <article className="resume-result-card">
+                  <h3>
+                    <FiFileText /> Resume sections
+                  </h3>
+
+                  <div className="resume-section-list">
+                    {sections.map((section) => (
+                      <div className="resume-section-row" key={section.name}>
+                        <span>
+                          {section.name.charAt(0).toUpperCase() +
+                            section.name.slice(1)}
+                        </span>
+
+                        {section.found ? (
+                          <span className="resume-status found">
+                            <FiCheckCircle /> Found
+                          </span>
+                        ) : (
+                          <span className="resume-status missing">
+                            <FiAlertCircle /> Not detected
+                          </span>
+                        )}
+                      </div>
                     ))}
                   </div>
-                ) : (
-                  <p>
-                    No skills from our basic keyword list were detected. Add
-                    relevant skills using clear wording.
-                  </p>
-                )}
-              </article>
+                </article>
 
+                {skills.length > 0 && (
+                  <article className="resume-result-card">
+                    <h3>
+                      <FiSearch /> Detected skills
+                    </h3>
+
+                    <div className="resume-skill-tags">
+                      {skills.map((skill) => (
+                        <span key={skill}>{skill}</span>
+                      ))}
+                    </div>
+                  </article>
+                )}
+              </div>
+            )}
+
+            {/* Repeated words */}
+            {repeatedWords.length > 0 && (
               <article className="resume-result-card">
                 <h3>
                   <FiRefreshCw /> Repeated words
                 </h3>
 
-                {result.repeatedWords.length ? (
-                  <div className="resume-repeated-list">
-                    {result.repeatedWords.map((item) => (
-                      <div key={item.word}>
-                        <span>{item.word}</span>
-                        <strong>{item.count} times</strong>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p>No frequently repeated words were detected.</p>
-                )}
+                <div className="resume-repeated-list">
+                  {repeatedWords.map((item) => (
+                    <div key={item.word}>
+                      <span>{item.word}</span>
+                      <strong>{item.count} times</strong>
+                    </div>
+                  ))}
+                </div>
               </article>
+            )}
 
+            {/* Contact details */}
+            {result.contactDetails && (
               <article className="resume-result-card">
                 <h3>
                   <FiCheckCircle /> Contact details
@@ -395,70 +557,92 @@ const ResumeAnalyzer = () => {
                 <div className="resume-section-list">
                   <div className="resume-section-row">
                     <span>Email address</span>
+
                     <span
                       className={`resume-status ${
-                        result.contactDetails.emailFound ? "found" : "missing"
+                        contactDetails.emailFound ? "found" : "missing"
                       }`}
                     >
-                      {result.contactDetails.emailFound
-                        ? "Detected"
-                        : "Not detected"}
+                      {contactDetails.emailFound ? "Detected" : "Not detected"}
                     </span>
                   </div>
 
                   <div className="resume-section-row">
                     <span>Phone number</span>
+
                     <span
                       className={`resume-status ${
-                        result.contactDetails.phoneFound ? "found" : "missing"
+                        contactDetails.phoneFound ? "found" : "missing"
                       }`}
                     >
-                      {result.contactDetails.phoneFound
-                        ? "Detected"
-                        : "Not detected"}
+                      {contactDetails.phoneFound ? "Detected" : "Not detected"}
                     </span>
                   </div>
                 </div>
               </article>
-            </div>
+            )}
 
-            <article className="resume-result-card resume-writing-card">
-              <h3>
-                <FiBarChart2 /> Writing checks
-              </h3>
+            {/* Writing checks */}
+            {writingChecks.length > 0 && (
+              <article className="resume-result-card resume-writing-card">
+                <h3>
+                  <FiBarChart2 /> Writing checks
+                </h3>
 
-              {result.writingChecks.map((check, index) => (
-                <div className="resume-writing-item" key={index}>
-                  {check.type === "good" ? (
-                    <FiCheckCircle className="good" />
-                  ) : (
-                    <FiAlertCircle className="warning" />
-                  )}
+                {writingChecks.map((check, index) => (
+                  <div className="resume-writing-item" key={index}>
+                    {check.type === "good" ? (
+                      <FiCheckCircle className="good" />
+                    ) : (
+                      <FiAlertCircle className="warning" />
+                    )}
 
-                  <p>{check.message}</p>
+                    <p>{check.message}</p>
+                  </div>
+                ))}
+              </article>
+            )}
+
+            {/* Score breakdown */}
+            {scoreBreakdown.length > 0 && (
+              <article className="resume-result-card resume-writing-card">
+                <h3>
+                  <FiBarChart2 /> Score breakdown
+                </h3>
+
+                <div className="resume-section-list">
+                  {scoreBreakdown.map(([key, item]) => (
+                    <div className="resume-section-row" key={key}>
+                      <span>{item.label}</span>
+                      <strong>
+                        {item.earned} / {item.max}
+                      </strong>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </article>
+              </article>
+            )}
 
-            <article className="resume-result-card resume-suggestions-card">
-              <h3>
-                <FiTargetIcon /> Suggestions to improve
-              </h3>
+            {/* Suggestions */}
+            {suggestions.length > 0 && (
+              <article className="resume-result-card resume-suggestions-card">
+                <h3>
+                  <FiBarChart2 /> Suggestions to improve
+                </h3>
 
-              {result.suggestions.map((suggestion, index) => (
-                <div className="resume-suggestion" key={index}>
-                  <span>{index + 1}</span>
-                  <p>{suggestion}</p>
-                </div>
-              ))}
-            </article>
+                {suggestions.map((suggestion, index) => (
+                  <div className="resume-suggestion" key={index}>
+                    <span>{index + 1}</span>
+                    <p>{suggestion}</p>
+                  </div>
+                ))}
+              </article>
+            )}
           </section>
         )}
       </section>
     </main>
   );
 };
-
-const FiTargetIcon = FiBarChart2;
 
 export default ResumeAnalyzer;
